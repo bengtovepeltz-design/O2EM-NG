@@ -1,39 +1,46 @@
-# O2EM-NG Beta 5 - v5.1.0 Release Notes (GitHub release draft - not published)
+# O2EM-NG Beta 5 - v5.1.0 Release Notes (published 22 December 2026)
 
-**Status: prepared GitHub release draft under tag `v5.1.0` - not published. No publication date has been set.**
+**Status: published 22 December 2026 as O2EM-NG Beta 5 v5.1.0 - The Voice Christmas Update.**
 
 O2EM-NG Beta 5 v5.1.0 builds on the v5.0.2 NG core and adds the verified work
-below. The published release remains v5.0.2 until v5.1.0 is published. This
-document describes the prepared release draft, not a public release
-announcement.
+below. The previous published release was v5.0.2.
 
-The draft remains unpublished pending (1) a run of the final production
-`O2EM-NG-Beta-5-v5.1.0-Setup.exe` in a fully isolated Windows environment or
-profile (the unique-AppId test harness is not a substitute) and (2)
-confirmation and recording of the media/Voice redistribution basis. The
-owner's decision to include files is not recorded as verified rights
-documentation.
+**Documented limitations:** the final production
+`O2EM-NG-Beta-5-v5.1.0-Setup.exe` has not been run through clean install/upgrade
+in a fully isolated Windows environment or profile; its installation rules were
+verified with a unique-AppId test harness on copied test data. The media/Voice
+redistribution basis is not documented per file or folder; publication follows
+the project owner's decision to proceed and is not a claim that a verified
+rights basis exists.
 
 ## Release delivery files
 
-The prepared GitHub release attachments are:
+The published GitHub release attachments are:
 
 - `O2EM-NG-Beta-5-v5.1.0-Setup.zip` - contains the installer
   `O2EM-NG-Beta-5-v5.1.0-Setup.exe` (verified byte-identical to the separate
   Setup.exe);
 - `O2EM-NG-Beta-5-v5.1.0-Setup.exe` - the same installer offered separately;
-- `O2EM-NG-Beta-5-v5.1.0-User-Manual.pdf` - the owner-approved manual as a
-  separate download; the same PDF is installed at
-  `Docs\O2EM-NG_User_Manual.pdf`;
+- `O2EM-NG-Beta-5-v5.1.0-User-Manual.pdf` - the corrected manual as a separate
+  download; the same PDF is installed at `Docs\O2EM-NG_User_Manual.pdf`;
 - `O2EM-NG-Beta-5-v5.1.0-SHA256SUMS.txt` - checksums for those three files.
+
+| Published file | Bytes | SHA-256 |
+|---|---:|---|
+| `O2EM-NG-Beta-5-v5.1.0-Setup.zip` | 331 153 218 | `95F003DD7E5D9C83882F57DAD3283CED2ACFFDED59B2AC77956DB568C3F066F6` |
+| `O2EM-NG-Beta-5-v5.1.0-Setup.exe` | 331 610 355 | `F704212EE734156FAE2416DA32881963662B8FBB27933FCA6F52A39F5C0CFC2A` |
+| `O2EM-NG-Beta-5-v5.1.0-User-Manual.pdf` | 1 985 640 | `4A1B598B285FADC903BA5F39960DFB2E03A70B113A38CDCE830023E1940D677B` |
+| `O2EM-NG-Beta-5-v5.1.0-SHA256SUMS.txt` | 303 | `BDCBEBA104AB5BB78D562A6796CA54C3895553D0E3FCBFD40D5CB2F377A17649` |
 
 The old portable `O2EM-NG-Beta-5-v5.1.0.zip` is **not** the published delivery
 and is not uploaded as a release attachment.
 
-When published, download `O2EM-NG-Beta-5-v5.1.0-Setup.zip`, extract it and run
-the contained `O2EM-NG-Beta-5-v5.1.0-Setup.exe`; alternatively download and run
-`O2EM-NG-Beta-5-v5.1.0-Setup.exe` directly. The installer installs per-user
-under `%LOCALAPPDATA%\Programs\O2EM-NG` without administrator rights.
+Download `O2EM-NG-Beta-5-v5.1.0-Setup.zip` from the
+[v5.1.0 GitHub release](https://github.com/bengtovepeltz-design/O2EM-NG/releases/tag/v5.1.0),
+extract it and run the contained `O2EM-NG-Beta-5-v5.1.0-Setup.exe`;
+alternatively download and run `O2EM-NG-Beta-5-v5.1.0-Setup.exe` directly. The
+installer installs per-user under `%LOCALAPPDATA%\Programs\O2EM-NG` without
+administrator rights.
 
 ## The Voice (WAV-based)
 
@@ -98,37 +105,35 @@ under `%LOCALAPPDATA%\Programs\O2EM-NG` without administrator rights.
   without a crash, and leaves the selected game's Manual tab unchanged (it still
   opens its own manual). The `ShellExecuteW` failure branch is handled by a
   separate error dialog (statically reviewed). The button and approved manual
-  PDF were owner-accepted; the same relative manual path is included in the
-  installer and the published package content, and the manual is also offered
+  PDF were owner-accepted; the same manual path is included in the installer
+  and the published package content, and the corrected manual is also offered
   as a separate release download.
 - The manual was updated after those checks to explain that the official
   catalogue stays visible with an empty `ROMS` folder and that red numbers mark
   missing ROMs, and to add a cropped owner-supplied catalogue-list illustration
   (Figure 3A). The original screenshot is preserved unmodified and the obsolete
-  incorrect media counters are not shown. The updated PDF and manual button
-  were reviewed and approved by the project owner; other manual content and the
-  owner-supplied images are preserved.
-- **Approved PDF wording note:** the approved manual still contains generic
-  "portable ZIP package" references in Chapter 3 (pages 8 and 10), the
-  application manual/media section (page 21) and media troubleshooting (page
-  31). The approved PDF is not modified; the v5.1.0 delivery is `Setup.zip`
-  containing `Setup.exe` / the separate `Setup.exe`, plus the separate manual
-  PDF. No separate portable ZIP is published for v5.1.0.
+  incorrect media counters are not shown.
+- The manual was corrected for the final v5.1.0 delivery: Chapter 3 (pages 8
+  and 10), the application-manual/media section (page 21), media troubleshooting
+  (page 31), reporting (page 32) and Appendix C (page 37) now describe
+  `Setup.zip` as containing the installer, the separate Setup.exe and manual
+  PDF downloads, and the published status/date. The corrected PDF is identical
+  in the installer and the separate release attachment; other manual content
+  and owner-supplied images are preserved.
 - README, project notes, changelog, release packaging, provenance,
   third-party notices, licensing index and the in-app Roadmap/Release Notes
-  pages were updated. v5.1.0 is marked as a GitHub release draft and not
-  published.
+  pages were updated. v5.1.0 is published on 22 December 2026.
 
 ## Packaging, media and upgrade policy
 
 - The v5.1.0 package rules include `BoxArt/`, `Manuals/`, `SCREENSHOTS/`,
-  `Voice/`, the updated `Docs/O2EM-NG_User_Manual.pdf`, the current databases
+  `Voice/`, the corrected `Docs/O2EM-NG_User_Manual.pdf`, the current databases
   except the private `mycollection.db` and its copies/backups/exports/SQLite
   sidecars, and the required documentation, licence texts, notices and
   attribution.
 - The same `Docs/O2EM-NG_User_Manual.pdf` path is used by the application and
-  installer; the same owner-approved PDF is also offered as the separate
-  release download `O2EM-NG-Beta-5-v5.1.0-User-Manual.pdf`.
+  installer; the same corrected PDF is also offered as the separate release
+  download `O2EM-NG-Beta-5-v5.1.0-User-Manual.pdf`.
 - The installer updates program files, documentation, licence texts and the
   application manual, and adds missing bundled media files without overwriting
   existing files of the same name in `BOXART`, `MANUALS`, `SCREENSHOTS` and
@@ -138,11 +143,11 @@ under `%LOCALAPPDATA%\Programs\O2EM-NG` without administrator rights.
   v5.1.0 is distributed as `O2EM-NG-Beta-5-v5.1.0-Setup.zip` (containing the
   installer) and the same installer separately as
   `O2EM-NG-Beta-5-v5.1.0-Setup.exe`.
-- **Media-rights release gate:** `Docs/Media_Distribution_Inventory.md`
-  inventories the bundled media and Voice files and records that no per-file or
-  per-folder redistribution basis is currently documented. That basis must be
-  confirmed (or uncleared files excluded) before public release. Package
-  inclusion is separate from Git tracking.
+- **Media-rights record:** `Docs/Media_Distribution_Inventory.md` inventories
+  the bundled media and Voice files and records that no per-file or per-folder
+  redistribution basis is documented. Publication of v5.1.0 followed the
+  project owner's decision to proceed; it is not a claim that a verified rights
+  basis exists. Package inclusion is separate from Git tracking.
 - Earlier local Debug x64, Release x64, portable ZIP and Windows x64 installer
   candidates were built and tested in separate work/output directories; the
   ZIP/installer candidates predate the media matching correction and are
@@ -158,35 +163,36 @@ under `%LOCALAPPDATA%\Programs\O2EM-NG` without administrator rights.
   collision cases. BoxArt/manual resolution matched the working Debug
   reference; screenshot/video lists and counters now reflect only matched
   media.
-- The final package built from the corrected source and the owner-approved
-  manual PDF was produced under
-  `D:\Project\O2EM-NG-ReleaseWork\v5.1.0-final\` with a separate manual PDF and
-  SHA-256 lists. Package/ZIP contents, seed hash, privacy exclusions, clean
-  portable/installed checks, media/catalogue view, Voice loading and
+- The final package built from the corrected source and corrected manual PDF
+  was produced in separate work/output directories under
+  `D:\Project\O2EM-NG-ReleaseWork\` with a separate manual PDF and SHA-256
+  lists. Package/ZIP contents, seed hash, privacy exclusions, clean
+  extraction/installed checks, media/catalogue view, Voice loading and
   manual-button path were verified with copied test data. The production
-  installer was not run against the host's ordinary v5.0.2 installation
-  because no Windows Sandbox/isolated profile was available; its payload and
-  the same installation rules were verified safely with a unique-AppId test
-  harness on copied older data. The owner-created
-  `O2EM-NG-Beta-5-v5.1.0-Setup.zip` contains a single Setup.exe that was
-  verified byte-identical to the separate `O2EM-NG-Beta-5-v5.1.0-Setup.exe`.
-  The final production Setup.exe has not yet been documented as run in a fully
-  isolated Windows environment; this remains a publication gate along with the
-  media/Voice redistribution basis. v5.1.0 is not published.
+  installer was not run against the host's ordinary v5.0.2 installation because
+  no Windows Sandbox/isolated profile was available; its payload and the same
+  installation rules were verified safely with a unique-AppId test harness on
+  copied older data. The published `O2EM-NG-Beta-5-v5.1.0-Setup.zip` contains a
+  single Setup.exe verified byte-identical to the separate
+  `O2EM-NG-Beta-5-v5.1.0-Setup.exe`; the corrected PDF was verified identical
+  inside the installer and as the separate attachment. The final production
+  Setup.exe has not been documented as run in a fully isolated Windows
+  environment; this limitation is reported truthfully. Media/Voice
+  redistribution rights are not documented per file/folder; publication follows
+  the owner's decision and is not a claim of verified rights clearance.
 - **CHECK UPDATES** in Settings checks the newest publicly published GitHub
   release through the GitHub API and compares it with the compiled application
   version. Draft releases are not returned by the API. When a newer public
   release exists, **VIEW RELEASE** opens its GitHub release page in the browser;
-  nothing is downloaded or installed automatically. While v5.1.0 is a draft,
-  public update checks continue to see v5.0.2.
+  nothing is downloaded or installed automatically. The published v5.1.0
+  release is returned by the update endpoint used by O2EM-NG.
 - The owner-supplied, AI-generated Christmas release poster is stored unchanged
-  at `Docs/images/o2em-ng-v5.1.0-christmas-poster.png` for the draft GitHub
-  release presentation; its origin and scope are recorded in
-  `Docs/images/README.md` and `Docs/Media_Distribution_Inventory.md`. It is not
-  bundled game media and does not replace credits or the rights-basis review
-  for game artwork, manuals, screenshots or Voice samples. Because the poster
-  says OUT NOW, it is not displayed in the public README while the release is a
-  draft.
+  at `Docs/images/o2em-ng-v5.1.0-christmas-poster.png` and is shown at the top
+  of the published GitHub release description and README; its origin and scope
+  are recorded in `Docs/images/README.md` and
+  `Docs/Media_Distribution_Inventory.md`. It is not bundled game media and does
+  not replace credits or the rights-basis review for game artwork, manuals,
+  screenshots or Voice samples.
 
 ## Installation and upgrade
 
@@ -237,24 +243,20 @@ Recorded in `Docs/SOURCE_PROVENANCE.md` and
 
 ## Release candidate status
 
-The release is prepared as a GitHub draft under tag `v5.1.0`, with the
-attachments `O2EM-NG-Beta-5-v5.1.0-Setup.zip`,
+v5.1.0 was published on 22 December 2026 as a GitHub prerelease under tag
+`v5.1.0`, with the attachments `O2EM-NG-Beta-5-v5.1.0-Setup.zip`,
 `O2EM-NG-Beta-5-v5.1.0-Setup.exe`,
 `O2EM-NG-Beta-5-v5.1.0-User-Manual.pdf` and
-`O2EM-NG-Beta-5-v5.1.0-SHA256SUMS.txt`. Remaining before publication:
+`O2EM-NG-Beta-5-v5.1.0-SHA256SUMS.txt`.
 
-1. Run the final production `O2EM-NG-Beta-5-v5.1.0-Setup.exe` clean/upgrade in
+Documented limitations that remain on record:
+
+1. The final production `O2EM-NG-Beta-5-v5.1.0-Setup.exe` has not been run in
    a fully isolated Windows environment or profile; the unique-AppId test
    harness is not equivalent.
-2. Confirm and record the media/Voice redistribution-rights basis (or exclude
-   uncleared files from any public package). The owner's decision to include
-   files is not recorded as verified rights documentation.
-3. Address the approved PDF manual's generic "portable ZIP" wording note above
-   (owner decision required; the approved PDF is not changed).
-4. Publish the draft only after the gates above are met, then show the
-   owner-supplied "OUT NOW" poster in the public README presentation and align
-   the website in its separate phase. No release date is set and v5.1.0
-   remains unpublished.
+2. No per-file or per-folder media/Voice redistribution-rights basis is
+   documented; publication follows the project owner's decision to proceed and
+   is not recorded as verified rights documentation.
+3. The website is handled in a separate phase.
 
-v5.1.0 is not published and has no publication date. The published release
-remains v5.0.2.
+The previous published release is v5.0.2.

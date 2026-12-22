@@ -17,33 +17,32 @@ as it applied to the version described there.
 |------|-------|
 | Version | v5.1.0 |
 | Release name | Beta 5 |
-| Release state | GitHub release draft (tag `v5.1.0`) / not published |
+| Release state | Published 22 December 2026 (GitHub prerelease, tag `v5.1.0`) |
 | Previous published version | v5.0.2 (Beta 5) |
 | Platform | Windows x64, C/C++, SDL3, Visual Studio 2026 |
 | Author | Bengt-Ove Peltz |
 
-The current working tree is Beta 5 v5.1.0, prepared as a GitHub release draft
-under tag `v5.1.0` but **not published** and with no publication date. The
-earlier Debug/Release/ZIP/installer build under
+The current working tree is Beta 5 v5.1.0, **published 22 December 2026** as a
+GitHub prerelease under tag `v5.1.0` (title: O2EM-NG Beta 5 v5.1.0 - The Voice
+Christmas Update). The earlier Debug/Release/ZIP/installer build under
 `D:\Project\O2EM-NG-ReleaseWork\v5.1.0\` is preserved for comparison; its local
-ZIP and installer candidates predate the media-matching correction and are not
-for publication. Corrected Debug x64 and Release x64 builds were verified under
-`D:\Project\O2EM-NG-ReleaseWork\v5.1.0-mediafix\`. The final package built from
-the corrected source in `D:\Project\O2EM-NG-ReleaseWork\v5.1.0-final\` includes
-the owner-approved manual PDF (with the catalogue/red-number explanation and
-Figure 3A), the current media and the approved database seed. The prepared
-GitHub release attachments are `O2EM-NG-Beta-5-v5.1.0-Setup.zip` (containing
-the byte-identical installer), `O2EM-NG-Beta-5-v5.1.0-Setup.exe`,
-`O2EM-NG-Beta-5-v5.1.0-User-Manual.pdf` and
-`O2EM-NG-Beta-5-v5.1.0-SHA256SUMS.txt`; the old portable ZIP is not the
-published delivery. Existing original `x64\Debug`, `x64\Release`, `dist` and
-`Installer\Output` are preserved. The manual-opening button and updated manual
-PDF are owner-tested and approved. Remaining before publication: a run of the
-final production Setup.exe in a fully isolated Windows environment/profile, and
-confirmation and recording of the media/Voice distribution-rights basis. Git
-commits/tag/push prepare the repository source; the release remains a draft,
-no history rewrite/force-push or public release has been performed. The website
-is handled in a later phase.
+ZIP and installer candidates predate the media-matching correction and were
+not published. Corrected Debug x64 and Release x64 builds were verified under
+`D:\Project\O2EM-NG-ReleaseWork\v5.1.0-mediafix\`. The final package includes
+the corrected manual PDF (with the catalogue/red-number explanation, Figure
+3A and corrected `Setup.zip`/installer delivery wording), the current media
+and the approved database seed. The published release attachments are
+`O2EM-NG-Beta-5-v5.1.0-Setup.zip` (containing the byte-identical installer),
+`O2EM-NG-Beta-5-v5.1.0-Setup.exe`,
+`O2EM-NG-Beta-5-v5.1.0-User-Manual.pdf` (byte-identical to the manual inside
+the installer) and `O2EM-NG-Beta-5-v5.1.0-SHA256SUMS.txt`; the old portable
+ZIP is not the published delivery. Existing original `x64\Debug`,
+`x64\Release`, `dist` and `Installer\Output` are preserved. The manual-opening
+button and corrected manual PDF are owner-tested and approved. The production
+installer was not run in a fully isolated Windows environment/profile, and no
+per-file media/Voice redistribution basis is documented; publication followed
+the project owner's decision and is not a claim of verified rights clearance.
+The website is handled in a separate phase.
 
 - **NG machine**: MCS48-NG CPU, unified scheduler/timebase, machine bus,
   G7000/Odyssey² convergence and G7400/Videopac+ EF9340/EF9341/VPP support.
@@ -74,9 +73,11 @@ is handled in a later phase.
   opening its own manual). The button and the updated manual PDF, including
   the explanation that the official catalogue is shown when `ROMS` is empty
   with red numbers for missing ROMs and the cropped catalogue-list illustration
-  (Figure 3A), were reviewed and approved by the project owner. The earlier
-  manual PDF remains inside the preserved older Debug/Release/ZIP/installer
-  candidates; the new candidates include the owner-approved manual.
+  (Figure 3A), were reviewed and approved by the project owner. The manual was
+  then corrected for the final delivery (`Setup.zip` contains the installer,
+  plus the separate Setup.exe/manual PDF) and matches the separate release
+  attachment; the earlier manual PDF remains inside the preserved older
+  Debug/Release/ZIP/installer candidates.
 - **Preserved frontend workflow**: Win95 window chrome, library, database,
   settings, media import, controller support and existing input bindings are
   retained. My Collection is the user-facing My Real Collection page.
@@ -95,7 +96,7 @@ is handled in a later phase.
   not repeated, multiple legitimate files for one game are kept, and counters
   follow the matched lists. The official catalogue remains visible when `ROMS`
   is empty and red numbers mark games whose ROM is not installed.
-- **v5.1.0 local release candidates**: the package rules include `BoxArt/`,
+- **v5.1.0 published release**: the package rules include `BoxArt/`,
   `Manuals/`, `SCREENSHOTS/`, `Voice/`, the application manual PDF, the current
   databases (except private `mycollection.db` and related copies/backups/
   exports/sidecars), and required docs/licences/notices/attribution. The
@@ -105,14 +106,17 @@ is handled in a later phase.
   `GAMEDATA/catalogue.db`; no DB contents or schema were changed. The earlier
   local ZIP/installer candidates under `ReleaseWork\v5.1.0` predate the media
   matching correction and are not for publication; the corrected builds are
-  under `ReleaseWork\v5.1.0-mediafix` and the prepared release candidates are
-  under `ReleaseWork\v5.1.0-final\candidates`. Media rights are inventoried in
-  `Docs/Media_Distribution_Inventory.md`; the rights basis must be confirmed
-  before public release. Package inclusion is separate from Git tracking; raw
-  media folders are excluded by `.gitignore`. The owner-supplied AI-generated
-  Christmas release poster is tracked at
-  `Docs\images\o2em-ng-v5.1.0-christmas-poster.png` for the draft release
-  presentation and does not replace credits or rights records.
+  under `ReleaseWork\v5.1.0-mediafix`; the published release attachments were
+  built in `ReleaseWork\v5.1.0-final\` / the release rebuild work directory.
+  Media rights are inventoried in `Docs/Media_Distribution_Inventory.md`; no
+  per-file or per-folder redistribution basis is documented, and publication
+  followed the project owner's decision without constituting verified rights
+  clearance. Package inclusion is separate from Git tracking; raw media folders
+  are excluded by `.gitignore`. The owner-supplied AI-generated Christmas
+  release poster is tracked at
+  `Docs\images\o2em-ng-v5.1.0-christmas-poster.png`, shown at the top of the
+  public README and GitHub release description, and does not replace credits or
+  rights records.
 
 ### Source provenance summary
 
@@ -142,7 +146,7 @@ My Real Collection. The About page also opens the application user manual.
 
 ## CURRENT KNOWN ISSUES
 
-Beta 5 v5.1.0 release-draft status:
+Beta 5 v5.1.0 published-release status:
 
 - Puzzle Piece Panic! does not draw its playfield objects. The cause was not
   established after stage 3Q; the work is deferred and no fix is scheduled for
@@ -174,51 +178,51 @@ Beta 5 v5.1.0 release-draft status:
   notice requirements. These are documented questions, not confirmed
   violations. The owner-supplied AI-generated Christmas poster is documented
   as release presentation graphics only and does not clear game media rights.
-- The approved PDF manual contains generic "portable ZIP package" wording on
-  pages 8, 10, 21 and 31 while the v5.1.0 delivery is `Setup.zip` containing the
-  installer plus the same `Setup.exe` separately and the separate manual PDF.
-  The PDF was not modified; owner direction is required before publication.
+- The corrected manual now describes `Setup.zip` as containing the installer,
+  the separate Setup.exe and manual PDF downloads, and the published status/date;
+  it is identical in the installer and the separate release attachment.
+- Documented release limitation: the final production Setup.exe has not been
+  run in a fully isolated Windows environment/profile; the test harness checked
+  installation rules, not the production binary in an isolated profile.
 
 ## CURRENT DEVELOPMENT
 
-- **Beta 5 / v5.1.0 is prepared as a GitHub release draft under tag `v5.1.0`
-  and is not published.**
+- **Beta 5 / v5.1.0 was published on 22 December 2026 as a GitHub prerelease
+  under tag `v5.1.0`.**
 - Beta 5 Debug and Release both default to the NG core. `O2EM_CORE=legacy`
   remains an explicit A/B override.
-- Beta 5 / v5.0.2 is the current published public release.
+- Beta 5 / v5.0.2 is the previous published public release.
 - Corrected Debug x64 and Release x64 test builds were built and verified in
   `D:\Project\O2EM-NG-ReleaseWork\v5.1.0-mediafix\` on copied data with and
   without ROMs, including unlinked files and 01/10/plus-name collision checks.
   The official catalogue stays visible when `ROMS` is empty; red numbers mark
   missing ROMs, including VP60.
-- The updated manual PDF and manual button were reviewed and approved by the
-  project owner. The final local package, owner-created `Setup.zip` (verified
-  to contain the same Setup.exe as the separate attachment), separate manual
-  PDF and published-attachment checksum file are prepared in
-  `D:\Project\O2EM-NG-ReleaseWork\v5.1.0-final\candidates\`. The production
-  installer was not executed against the host's ordinary v5.0.2 installation or
-  registry; the host-isolation limitation and unique-AppId test-harness
-  verification are recorded in the internal reports.
+- The corrected manual PDF and manual button were reviewed and approved by the
+  project owner. The final package, `Setup.zip` (verified to contain the same
+  Setup.exe as the separate attachment), separate manual PDF and
+  published-attachment checksum file were built in separate work/output
+  directories. The production installer was not executed against the host's
+  ordinary v5.0.2 installation or registry; the host-isolation limitation and
+  unique-AppId test-harness verification are recorded in the internal reports.
 - `CHECK UPDATES` in Settings checks the newest publicly published GitHub
   release via API (drafts are excluded) and offers **VIEW RELEASE** in the
-  browser without automatic download or installation. While v5.1.0 is a draft,
-  update checks continue to see v5.0.2.
-- Remaining before publication: (1) run the final production Setup.exe in a
-  fully isolated Windows environment/profile (the harness is not equivalent),
-  (2) confirm and record the media/Voice redistribution basis (the owner's
-  inclusion decision is not rights clearance), and (3) resolve the approved PDF
-  manual's generic portable-ZIP wording note (pages 8, 10, 21 and 31; PDF
-  unchanged). Publish the draft only after these gates; then show the
-  owner-supplied OUT NOW poster in README and handle the website in the next
-  phase. v5.1.0 has no release date.
+  browser without automatic download or installation. The published v5.1.0
+  release is returned by the update endpoint used by O2EM-NG.
+- Published 22 December 2026 with the owner-supplied OUT NOW poster in README
+  and the GitHub release description. Documented limitations remain on record:
+  no isolated environment run of the final production Setup.exe and no
+  documented per-file media/Voice redistribution basis; publication followed the
+  owner's decision to proceed. The website is handled in a separate phase.
 - The current `Gamedata/o2em-ng.db` (SHA-256
   `05C6C4DFE9CB2129B7ECCEAE7A0632DBF24603B6AA540B767AAF4A96CE6B0529`) was
   verified and approved as the v5.1.0 seed; copies populate `GAMEDATA/o2em-ng.db`
   and `GAMEDATA/catalogue.db`. No database contents or schema were changed.
   `mycollection.db` and related copies/backups/exports/sidecars remain private
   and excluded.
-- Git commits/tag/push prepare the v5.1.0 source and draft release; no history
-  rewrite, force-push or public release publication was performed.
+- Git commits/tag/push published the v5.1.0 source; the release was published on
+  22 December 2026 without history rewrite or force-push. Later documentation
+  commits are separate from the binary/build commit `203c182`; tag `v5.1.0`
+  remains on that build commit.
 
 ---
 

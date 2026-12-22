@@ -5,29 +5,32 @@
 A Windows x64, SDL3-based continuation of the original O2EM emulator for
 Philips Videopac G7000 / G7400 and Magnavox Odyssey².
 
-**Current published release: Beta 5 / v5.0.2 Licensing & Attribution Update.**
-The previous published release before it was
-[v5.0.1 (Beta 5)](https://github.com/bengtovepeltz-design/O2EM-NG/releases/tag/v5.0.1).
+**Current published release: Beta 5 / v5.1.0 - The Voice Christmas Update
+(published 22 December 2026).** Previous published releases include
+[v5.0.2 (Beta 5) Licensing & Attribution Update](https://github.com/bengtovepeltz-design/O2EM-NG/releases/tag/v5.0.2)
+and [v5.0.1 (Beta 5)](https://github.com/bengtovepeltz-design/O2EM-NG/releases/tag/v5.0.1).
 
-**Prepared GitHub release draft - not published:** Beta 5 / **v5.1.0** is
-prepared as a GitHub release draft under tag `v5.1.0`. It has no publication
-date. The published release remains v5.0.2. It adds the included WAV-based The
-Voice, per-game Region Override, ROM Edition metadata, G7000/G7400/Videopac+
-compatibility guidance, the grouped Game Data layout with Database ID/Box Art
-path and compatibility export, and the About-page **Open O2EM-NG User Manual**
-button for the bundled PDF manual. C7010 support is complete and accepted by
-the project owner; Native Voice is separate and not integrated. See
+Beta 5 / **v5.1.0** adds the included WAV-based The Voice, per-game Region
+Override, ROM Edition metadata, G7000/G7400/Videopac+ compatibility guidance,
+the grouped Game Data layout with Database ID/Box Art path and compatibility
+export, and the About-page **Open O2EM-NG User Manual** button for the bundled
+PDF manual. C7010 support is complete and accepted by the project owner; Native
+Voice is separate and not integrated. See
 [v5.1.0 Release Notes](Release%20notes%20v5.1.0.md) and
 [v5.1.0 Quick Start](Beta_5_v5.1.0_Quick%20start%20guide.md).
 
-**Release publication gate:** the draft remains unpublished pending (1) a run
-of the final production `Setup.exe` in a fully isolated Windows environment or
-profile (the unique-AppId test harness is not a substitute) and (2) documented
-confirmation of the media/Voice redistribution basis. The owner's inclusion
-decision is not recorded as rights clearance.
+**Documented release limitations:** the final production `Setup.exe` has not
+been run through clean install/upgrade in a fully isolated Windows environment
+or profile; its installation rules were verified with a unique-AppId test
+harness on copied test data. The media/Voice redistribution basis is not
+documented per file or folder; publication follows the project owner's
+decision to proceed and is not a claim that a verified rights basis exists.
+
+[![O2EM-NG Beta 5 v5.1.0 Christmas release poster](images/o2em-ng-v5.1.0-christmas-poster.png)](https://github.com/bengtovepeltz-design/O2EM-NG/releases/tag/v5.1.0)
 
 [Downloads](https://github.com/bengtovepeltz-design/O2EM-NG/releases) |
-[v5.1.0 Quick start (release draft - not published)](Beta_5_v5.1.0_Quick%20start%20guide.md) |
+[v5.1.0 Release](https://github.com/bengtovepeltz-design/O2EM-NG/releases/tag/v5.1.0) |
+[v5.1.0 Quick start](Beta_5_v5.1.0_Quick%20start%20guide.md) |
 [v5.0.2 Quick start](Beta_5_v5.0.2_Quick%20start%20guide.md) |
 [Media distribution inventory](Media_Distribution_Inventory.md) |
 [Changelog](CHANGELOG.md) |
@@ -36,7 +39,7 @@ decision is not recorded as rights clearance.
 [Third-party notices](THIRD_PARTY_NOTICES.md) |
 [Project notes](Project.md)
 
-## What's new in v5.1.0 (GitHub release draft - not published)
+## What's new in v5.1.0 (published 22 December 2026)
 
 - **The Voice (WAV-based):** optional speech samples from the `Voice` folder,
   mixed with game audio. Settings has an Enabled checkbox, Voice Volume
@@ -66,38 +69,42 @@ decision is not recorded as rights clearance.
   path and a reinstall/place hint; if the default viewer cannot be launched, a
   separate dialog shows the path and suggests checking the PDF viewer
   association. The game Manual tab is unchanged and still opens the selected
-  game's own manual. The button and the earlier manual PDF were verified in
-  Debug; the updated manual PDF, catalogue/red-number explanation and Figure
-  3A were reviewed and approved by the project owner.
-- **v5.1.0 delivery files:** the prepared GitHub release attachments are
+  game's own manual. The corrected manual explains that `Setup.zip` contains
+  the installer, describes the separate Setup.exe and manual PDF downloads,
+  and includes the catalogue/red-number explanation and Figure 3A. It is
+  published both in the installer and as the separate
+  `O2EM-NG-Beta-5-v5.1.0-User-Manual.pdf` attachment.
+- **v5.1.0 delivery files:** the published GitHub release attachments are
   `O2EM-NG-Beta-5-v5.1.0-Setup.zip` (contains
   `O2EM-NG-Beta-5-v5.1.0-Setup.exe`), `O2EM-NG-Beta-5-v5.1.0-Setup.exe`
   (the same installer separately), `O2EM-NG-Beta-5-v5.1.0-User-Manual.pdf`
-  (the owner-approved manual separately; the same PDF is installed at
+  (the corrected manual separately; the same PDF is installed at
   `Docs\O2EM-NG_User_Manual.pdf`) and
   `O2EM-NG-Beta-5-v5.1.0-SHA256SUMS.txt`. The earlier portable
   `O2EM-NG-Beta-5-v5.1.0.zip` is **not** the published delivery and is not
   uploaded as a release attachment. The package rules include `BoxArt/`,
-  `Manuals/`, `SCREENSHOTS/`, `Voice/`, the approved application manual, the
+  `Manuals/`, `SCREENSHOTS/`, `Voice/`, the corrected application manual, the
   current databases except private `mycollection.db` and sidecars, and required
   docs/licences/notices. Media distribution rights are inventoried in
-  [Media_Distribution_Inventory.md](Media_Distribution_Inventory.md) and must
-  be confirmed before public release. The owner has closed further
-  investigation of potentially missing screenshots; not every media file is
-  claimed to be individually verified.
+  [Media_Distribution_Inventory.md](Media_Distribution_Inventory.md); no
+  per-file or per-folder redistribution basis is documented, and publication
+  follows the project owner's decision to proceed without constituting verified
+  rights clearance. The owner has closed further investigation of potentially
+  missing screenshots; not every media file is claimed to be individually
+  verified.
 - **CHECK UPDATES:** Settings > **CHECK UPDATES** checks the newest publicly
   published GitHub release through the GitHub API and compares it with the
   compiled version; drafts are not returned by that API. When a newer public
   release exists, **VIEW RELEASE** opens its GitHub release page in the
-  browser. Nothing is downloaded or installed automatically. While v5.1.0 is a
-  draft, public update checks continue to see v5.0.2.
+  browser. Nothing is downloaded or installed automatically. The published
+  v5.1.0 release is returned by the update endpoint used by O2EM-NG.
 - **Christmas release graphic:** the owner-supplied, AI-generated poster is
   stored unchanged at
   [images/o2em-ng-v5.1.0-christmas-poster.png](images/o2em-ng-v5.1.0-christmas-poster.png)
-  for the draft GitHub release presentation; origin and scope are documented in
+  and is shown in this project documentation and at the top of the published
+  GitHub release description; origin and scope are documented in
   [images/README.md](images/README.md). It does not replace credits or the
-  rights-basis record for game media. Because it says OUT NOW, it is not shown
-  in the public README until the release and downloads are published.
+  rights-basis record for game media.
 
 ## What was new in v5.0.2
 
@@ -173,16 +180,16 @@ supply their own. The v5.1.0 package rules include the supplied catalogue,
 and the required documentation/licences. The private `GAMEDATA/mycollection.db`
 and its copies, backups, exports and SQLite sidecars are never packaged. Media
 distribution rights are inventoried in
-[Media_Distribution_Inventory.md](Media_Distribution_Inventory.md) and must be
-confirmed before public release. Package inclusion does not automatically make
-media Git-tracked.
+[Media_Distribution_Inventory.md](Media_Distribution_Inventory.md); no per-file
+or per-folder redistribution basis is documented. Publication follows the
+project owner's decision to proceed and is not a claim of verified rights
+clearance. Package inclusion does not automatically make media Git-tracked.
 
 ## Getting started
 
-When the v5.1.0 release is published:
-
-1. Download `O2EM-NG-Beta-5-v5.1.0-Setup.zip` from the GitHub release page and
-   extract it, then run the contained `O2EM-NG-Beta-5-v5.1.0-Setup.exe`.
+1. Download `O2EM-NG-Beta-5-v5.1.0-Setup.zip` from the
+   [v5.1.0 GitHub release](https://github.com/bengtovepeltz-design/O2EM-NG/releases/tag/v5.1.0)
+   and extract it, then run the contained `O2EM-NG-Beta-5-v5.1.0-Setup.exe`.
    Alternatively download and run `O2EM-NG-Beta-5-v5.1.0-Setup.exe` directly.
    The installer installs for the current user under
    `%LOCALAPPDATA%\Programs\O2EM-NG` without administrator rights; existing
@@ -195,7 +202,7 @@ When the v5.1.0 release is published:
    not overwritten by the installer.
 5. Open the application manual from the About page with **Open O2EM-NG User
    Manual** (it opens the local `Docs\O2EM-NG_User_Manual.pdf`). The same
-   owner-approved manual is available separately as
+   corrected manual is available separately as
    `O2EM-NG-Beta-5-v5.1.0-User-Manual.pdf`. Use the Manual tab for the selected
    game's own manual.
 
@@ -212,12 +219,6 @@ program files, documentation, licence texts and `Docs\O2EM-NG_User_Manual.pdf`
 are updated. The user game database and custom metadata, My Real Collection,
 favorites, ratings, play history, settings, ROMs, BIOS and personal media are
 preserved on upgrade.
-
-**Approved PDF manual note:** the owner-approved `O2EM-NG_User_Manual.pdf` still
-contains generic "portable ZIP" wording in Chapter 3 (pages 8 and 10), the
-application manual/media section (page 21) and media troubleshooting (page 31).
-The approved PDF is not modified; for v5.1.0 use the delivered `Setup.zip` /
-`Setup.exe` and the separate manual PDF as described here.
 
 ### C7010 Chess
 
@@ -256,9 +257,10 @@ check; the button and updated manual PDF were reviewed and owner-approved).
 Also test media matching with and without installed ROMs, image/video counters
 and the official catalogue/red missing-ROM markings when `ROMS` is empty,
 including VP60. Test the new local package candidates with copied test data;
-formal isolated-environment test of the final production installer and
-confirmation of the media/Voice redistribution basis remain open before the
-draft release can be published. C7010 support
+the final production installer has not been run in a fully isolated Windows
+environment/profile and the media/Voice redistribution basis is not documented
+per file or folder; publication follows the owner's decision to proceed and is
+not a claim of verified rights clearance. C7010 support
 is owner-accepted; longer chess games, captures, castling, en passant, promotion
 and both colours remain useful regression checks. Ordinary-game regression
 testing is welcome. Earlier releases were tested with games including Gunfighter,
@@ -283,14 +285,13 @@ The current `Gamedata/o2em-ng.db` (SHA-256
 `05C6C4DFE9CB2129B7ECCEAE7A0632DBF24603B6AA540B767AAF4A96CE6B0529`) is the
 approved v5.1.0 seed and populates both `GAMEDATA/o2em-ng.db` and
 `GAMEDATA/catalogue.db`. Local Debug x64 and Release x64 test builds with the
-media-matching correction and the owner-approved manual were packaged in
-separate work/output directories under
-`D:\Project\O2EM-NG-ReleaseWork\v5.1.0-final\`; the existing `x64\Debug`,
-`x64\Release`, `dist` and `Installer\Output` remain preserved. The prepared
-release attachments are the owner-created
-`O2EM-NG-Beta-5-v5.1.0-Setup.zip`, the identical separate
-`O2EM-NG-Beta-5-v5.1.0-Setup.exe`, `O2EM-NG-Beta-5-v5.1.0-User-Manual.pdf`
-and `O2EM-NG-Beta-5-v5.1.0-SHA256SUMS.txt`. The old portable
+media-matching correction were packaged in separate work/output directories
+under `D:\Project\O2EM-NG-ReleaseWork\`; the existing `x64\Debug`,
+`x64\Release`, `dist` and `Installer\Output` remain preserved. The published
+release attachments are `O2EM-NG-Beta-5-v5.1.0-Setup.zip` (containing the
+installer), the identical separate `O2EM-NG-Beta-5-v5.1.0-Setup.exe`,
+`O2EM-NG-Beta-5-v5.1.0-User-Manual.pdf` (corrected manual, same PDF as
+installed) and `O2EM-NG-Beta-5-v5.1.0-SHA256SUMS.txt`. The old portable
 `O2EM-NG-Beta-5-v5.1.0.zip` and earlier installer candidates are not for
 publication. Private configuration (`mycollection.db` and sidecars), ROMs and
 BIOS are never copied.
@@ -332,9 +333,11 @@ BIOS files, game ROMs and C7010/C7420 firmware are not distributed; users supply
 their own legally obtained files. The v5.1.0 release package includes the media
 folders `BoxArt/`, `Manuals/`, `SCREENSHOTS/` and `Voice/`; their distribution
 rights are recorded in
-[Media_Distribution_Inventory.md](Media_Distribution_Inventory.md) and must be
-confirmed before public release. Game titles, artwork, manuals, gameplay visuals
-and voice samples remain subject to their respective rights holders. The
-owner-supplied AI-generated Christmas release graphic is documented separately
-in [images/README.md](images/README.md) and does not replace credits or those
+[Media_Distribution_Inventory.md](Media_Distribution_Inventory.md). No per-file
+or per-folder redistribution basis is documented; publication follows the
+project owner's decision and is not a claim of verified rights clearance. Game
+titles, artwork, manuals, gameplay visuals and voice samples remain subject to
+their respective rights holders. The owner-supplied AI-generated Christmas
+release graphic is documented separately in
+[images/README.md](images/README.md) and does not replace credits or those
 rights records.

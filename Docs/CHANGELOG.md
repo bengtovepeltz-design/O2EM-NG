@@ -1,12 +1,14 @@
 # Changelog
 
-## 5.1.0 "Beta 5" - GitHub release draft (not published)
+## 5.1.0 "Beta 5" - published 22 December 2026
 
-v5.1.0 is prepared as a GitHub release draft under tag `v5.1.0` and has not
-been published. It builds on the frozen NG core and adds the following verified
-work since v5.0.2. Publication remains gated by the isolated-environment run of
-the final production Setup.exe, documented media/Voice redistribution basis,
-and resolution of the approved manual's generic portable-ZIP wording note.
+v5.1.0 was published on 22 December 2026 as O2EM-NG Beta 5 v5.1.0 - The Voice
+Christmas Update (GitHub prerelease under tag `v5.1.0`). It builds on the frozen
+NG core and adds the following verified work since v5.0.2. Documented
+limitations remain on record: the final production Setup.exe was not run in a
+fully isolated Windows environment/profile, and no per-file media/Voice
+redistribution basis is documented; publication followed the project owner's
+decision to proceed and is not a claim of verified rights clearance.
 
 ### The Voice and audio
 
@@ -75,27 +77,32 @@ and resolution of the approved manual's generic portable-ZIP wording note.
   unmodified; the manual grew from 36 to 37 pages (contents pages 2-3 and body
   pages 12-13 changed; later pages were renumbered). The updated manual PDF and
   manual button were reviewed and approved by the project owner.
+- Corrected the manual for the final delivery: Chapter 3 (pages 8 and 10), the
+  application-manual/media section (page 21), media troubleshooting (page 31),
+  reporting (page 32) and Appendix C (page 37) now describe `Setup.zip` as
+  containing the installer, the separate Setup.exe and manual PDF downloads,
+  and the published status/date. The corrected PDF (37 pages, SHA-256
+  `4A1B598B285FADC903BA5F39960DFB2E03A70B113A38CDCE830023E1940D677B`) is
+  identical inside the installer and as the separate release attachment.
 - Updated README, Docs/readme, Project notes, Release packaging, provenance,
   third-party notices, licensing index and Roadmap/Release Notes system pages
-  for v5.1.0 and its release preparation.
-- Added v5.1.0 Release Notes and Quick Start guide (marked GitHub release draft
-  - not published).
-- Documented the final v5.1.0 GitHub release delivery: `Setup.zip` contains the
-  installer, the same Setup.exe is offered separately, the owner-approved manual
-  PDF is available separately and is installed at `Docs/O2EM-NG_User_Manual.pdf`,
+  for v5.1.0 and its published release delivery.
+- Added v5.1.0 Release Notes and Quick Start guide (published 22 December
+  2026).
+- Documented the published v5.1.0 GitHub release delivery: `Setup.zip` contains
+  the installer, the same Setup.exe is offered separately, the corrected manual
+  PDF is available separately and is installed at `Docs\O2EM-NG_User_Manual.pdf`,
   and the old portable ZIP is not the published delivery. Documented Settings >
   CHECK UPDATES as a check of the newest publicly published GitHub release
   (drafts excluded) that only offers VIEW RELEASE and never downloads or
-  installs automatically.
+  installs automatically; the published v5.1.0 release is returned by that
+  endpoint.
 - Added the owner-supplied, AI-generated Christmas release poster unchanged at
   `Docs/images/o2em-ng-v5.1.0-christmas-poster.png` with origin/scope notes in
   `Docs/images/README.md` and the media inventory; it does not replace credits
-  or rights records. Because it says OUT NOW, public README display is deferred
-  until the release and downloads are actually published.
-- Noted the approved PDF manual's generic portable-ZIP wording in Chapter 3
-  (pages 8 and 10), the application manual/media section (page 21) and media
-  troubleshooting (page 31); the PDF is unchanged and the discrepancy is
-  reported before publication.
+  or rights records. The poster is shown at the top of the published GitHub
+  release description and public README; the release description includes the
+  greeting "Merry Christmas from all of us at O2EM-NG!".
 
 ### Packaging and media preparation
 
@@ -144,27 +151,29 @@ and resolution of the approved manual's generic portable-ZIP wording note.
   data, preserving user DB/collection/settings/media and not overwriting
   same-named files. The ordinary host installation/registration and original
   project outputs were verified unchanged.
-- Prepared the GitHub release delivery files from the final candidates: the
-  owner-created `O2EM-NG-Beta-5-v5.1.0-Setup.zip` contains one Setup.exe that
-  was verified byte-identical to the separate `O2EM-NG-Beta-5-v5.1.0-Setup.exe`;
-  the approved `O2EM-NG-Beta-5-v5.1.0-User-Manual.pdf` matches the installed
-  manual hash; the published-attachment checksum file is
-  `O2EM-NG-Beta-5-v5.1.0-SHA256SUMS.txt`. The old portable
-  `O2EM-NG-Beta-5-v5.1.0.zip` is not the published delivery. The GitHub release
-  remains a draft pending the isolated production-installer run and
-  media/Voice redistribution-rights confirmation; the owner's file-inclusion
-  decision is not recorded as rights clearance. The project source is prepared
-  for commit/tag `v5.1.0`; no history rewrite or force-push is involved.
+- Rebuilt the final release package in separate work/output directories with the
+  corrected manual: `O2EM-NG-Beta-5-v5.1.0-Setup.zip` contains one
+  `O2EM-NG-Beta-5-v5.1.0-Setup.exe` verified byte-identical to the separate
+  Setup.exe; the separate `O2EM-NG-Beta-5-v5.1.0-User-Manual.pdf` is
+  byte-identical to the manual inside the installer; and
+  `O2EM-NG-Beta-5-v5.1.0-SHA256SUMS.txt` carries current checksums. The old
+  portable `O2EM-NG-Beta-5-v5.1.0.zip` was not published. The release was
+  published 22 December 2026 as a GitHub prerelease under tag `v5.1.0`; the
+  earlier build/tag commit `203c182` was not moved, and publication/documentation
+  changes are documented separately from the binaries' build commit.
 - Added `.gitignore` rules to keep raw media folders (`BoxArt` media, `Voice`,
   `SCREENSHOTS`, `Extras`, module firmware folders), build artifacts (`$out`),
   internal audit/report folders and generated manual DOCX outside public source
   tracking without deleting local copies. Added the new Voice and compatibility
   sources, manual sources/PDF, licence texts and release poster explicitly.
-- Media/Voice distribution-rights confirmation remains required before public
-  release; v5.1.0 is not published and has no release date.
+- Documented limitations remain on record: the final production Setup.exe has
+  not been run in a fully isolated Windows environment/profile, and no per-file
+  or per-folder media/Voice redistribution basis is documented; publication
+  followed the owner's decision and is not a claim of verified rights clearance.
 - Added `Docs/Media_Distribution_Inventory.md` recording the media/Voice
-  inventory and the missing redistribution-rights basis that must be confirmed
-  before public release.
+  inventory and the missing redistribution-rights basis. Publication of v5.1.0
+  followed the project owner's decision to proceed and is not a claim of
+  verified rights clearance.
 - Documented the installer conflict policy: existing user media is preserved
   by the installer while missing bundled files are added; the old portable ZIP
   is not the published delivery. `mycollection.db` and all

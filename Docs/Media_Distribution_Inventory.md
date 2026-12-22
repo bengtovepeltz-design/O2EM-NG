@@ -26,13 +26,13 @@ tracking. Only the folder readmes (`BoxArt/readme.txt`, `Manuals/readme.txt`)
 are tracked in Git; the media files and `Voice/` folder remain untracked and
 ignored. They must not be added to Git merely because they are packaged.
 
-**Release blocker:** no per-folder or per-file licence, permission or
-provenance manifest has been found for the commercial artwork, manuals,
+**Documented rights limitation:** no per-folder or per-file licence, permission
+or provenance manifest has been found for the commercial artwork, manuals,
 captured gameplay visuals/videos or WAV voice samples. The redistribution
-basis is therefore **not documented** for the material below. This must be
-confirmed by the project owner (and qualified legal review where needed)
-before any public release. Until then the package may be built for private
-verification only, not published.
+basis is therefore **not documented** for the material below. The project owner
+approved publication of the v5.1.0 package on 22 December 2026; that decision
+to proceed is not a verified rights basis and does not clear the material for
+redistribution by others.
 
 ## 2. Inventory snapshot
 
@@ -139,9 +139,9 @@ This poster is **not** part of the `BoxArt/`, `Manuals/`, `SCREENSHOTS/` or
 `Voice/` media inventory and is not bundled in the installer package. It does
 not replace credits, licences, notices or any rights-basis record for game
 artwork, manuals, screenshots, video or Voice samples, and it grants no rights
-to third-party game material. Because the poster says "OUT NOW", it is shown in
-the draft GitHub release description only and is not displayed in the public
-README until the release and downloads are actually published.
+to third-party game material. Since the release and downloads were published on
+22 December 2026, the poster is displayed at the top of the published GitHub
+release description and public README.
 
 ## 3. Files deliberately outside the media-inclusion decision
 
@@ -156,11 +156,13 @@ README until the release and downloads are actually published.
 - `Docs/Audit/`, `Docs/Reports/`, `Tests/`, `$out/`, `Installer/` and backup
   folders are not package media sources.
 
-## 4. Missing basis and required owner action before public release
+## 4. Missing basis and documented rights limitation
 
-The following must be recorded before any public release of a package that
-includes these folders (or the folders must be removed from the public
-package):
+The v5.1.0 package was published on 22 December 2026 by explicit project-owner
+decision to proceed despite the following missing basis. That publication
+decision is not a verified rights basis. The following would be required to
+document a redistribution basis (or the folders would need to be removed from a
+future package):
 
 1. Written redistribution basis for each category in `BoxArt/` (covers,
    screen GIFs, index cards and manual/instruction PDFs).

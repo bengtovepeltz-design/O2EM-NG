@@ -15,6 +15,6 @@
   licences, notices or the redistribution-rights inventory and does not
   establish or imply a rights basis for any bundled game artwork, manual,
   screenshot, video or Voice sample.
-- The poster says "OUT NOW" and is therefore shown in the unpublished GitHub
-  release draft only until the release and downloads are actually published;
-  it is added to the public README presentation at publication.
+- The poster says "OUT NOW" and is shown at the top of the published GitHub
+  release description and public README following publication on 22 December
+  2026.

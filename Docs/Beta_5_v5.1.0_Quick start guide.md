@@ -1,16 +1,21 @@
-# O2EM-NG Beta 5 - v5.1.0 Quick Start Guide (GitHub release draft - not published)
+# O2EM-NG Beta 5 - v5.1.0 Quick Start Guide (published 22 December 2026)
 
-**Status: prepared GitHub release draft under tag `v5.1.0` - not published.**
-This guide covers the **Beta 5 / v5.1.0** release draft. The currently published
-release is **Beta 5 / v5.0.2**. v5.1.0 has no publication date. The
-manual-opening button and updated manual PDF, including the catalogue/red-number
-explanation and cropped illustration, were reviewed and approved by the project
-owner. The release remains a draft pending: (1) a run of the final production
-`O2EM-NG-Beta-5-v5.1.0-Setup.exe` in a fully isolated Windows environment or
-profile (the test harness is not a substitute), and (2) documentation of the
-media/Voice redistribution basis; the owner's inclusion decision is not a
-rights clearance. The old portable `O2EM-NG-Beta-5-v5.1.0.zip` is not the
-published delivery.
+**Status: published 22 December 2026 as O2EM-NG Beta 5 v5.1.0 - The Voice
+Christmas Update.** This guide covers **Beta 5 / v5.1.0**; the previous
+published release was **Beta 5 / v5.0.2**. The manual-opening button and
+corrected manual PDF, including the catalogue/red-number explanation and cropped
+illustration, were reviewed and approved by the project owner. The corrected
+manual describes the Windows installer delivery (`Setup.zip` contains
+`Setup.exe`, also offered separately) and the separate manual PDF download. The
+old portable `O2EM-NG-Beta-5-v5.1.0.zip` is not the published delivery.
+
+**Documented limitations:** the final production
+`O2EM-NG-Beta-5-v5.1.0-Setup.exe` has not been run through clean
+install/upgrade in a fully isolated Windows environment or profile; its install
+rules were verified with a unique-AppId test harness on copied test data. The
+media/Voice redistribution basis is not documented per file or folder;
+publication follows the project owner's decision to proceed and is not a claim
+of verified rights clearance.
 
 ## What's new in v5.1.0
 
@@ -41,18 +46,17 @@ published delivery.
   separate dialog shows the path and suggests checking the PDF viewer
   association. The game Manual tab still opens the selected game's own PDF
   manual and is unchanged.
-- **Bundled package content:** the prepared v5.1.0 release package includes
-  `BoxArt/`, `Manuals/`, `SCREENSHOTS/`, `Voice/`, the approved application
-  manual PDF, the current databases except private `mycollection.db` and
-  sidecars, and required documentation, licence texts, notices and attribution.
+- **Bundled package content:** the v5.1.0 release package includes `BoxArt/`,
+  `Manuals/`, `SCREENSHOTS/`, `Voice/`, the corrected application manual PDF,
+  the current databases except private `mycollection.db` and sidecars, and
+  required documentation, licence texts, notices and attribution.
 - C7010 Chess Module support is complete and accepted by the project owner.
 
 ## Installation
 
-When the v5.1.0 release is published:
-
-1. Download `O2EM-NG-Beta-5-v5.1.0-Setup.zip` from the GitHub release page and
-   extract it to a temporary folder. Run the contained
+1. Download `O2EM-NG-Beta-5-v5.1.0-Setup.zip` from the
+   [v5.1.0 GitHub release](https://github.com/bengtovepeltz-design/O2EM-NG/releases/tag/v5.1.0)
+   and extract it to a temporary folder. Run the contained
    `O2EM-NG-Beta-5-v5.1.0-Setup.exe`. Alternatively download and run
    `O2EM-NG-Beta-5-v5.1.0-Setup.exe` directly. The installer installs for the
    current user under `%LOCALAPPDATA%\Programs\O2EM-NG` without administrator
@@ -64,22 +68,17 @@ When the v5.1.0 release is published:
    games. Bundled artwork, manuals, screenshots and Voice samples are already
    in their folders when supplied by the package.
 5. Open this application manual from **About > Open O2EM-NG User Manual** (the
-   same owner-approved PDF is installed at `Docs\O2EM-NG_User_Manual.pdf`). It
-   can also be downloaded separately as
+   same corrected PDF is installed at `Docs\O2EM-NG_User_Manual.pdf`). It can
+   also be downloaded separately as
    `O2EM-NG-Beta-5-v5.1.0-User-Manual.pdf`. Use the **Manual** tab for a
    selected game's own manual.
 
 The release attachments also include
 `O2EM-NG-Beta-5-v5.1.0-SHA256SUMS.txt` with SHA-256 checksums for `Setup.zip`,
 `Setup.exe` and the separate manual PDF. The old portable
-`O2EM-NG-Beta-5-v5.1.0.zip` is **not** the published delivery.
-
-**Approved PDF manual note:** the owner-approved PDF manual still contains
-generic "portable ZIP package" references in Chapter 3 on pages 8 and 10, in
-the application-manual/media section on page 21 and in media troubleshooting on
-page 31. The PDF is not modified; for v5.1.0 use the `Setup.zip` containing
-`Setup.exe` (or the separate `Setup.exe`) and the separate manual PDF as
-described here.
+`O2EM-NG-Beta-5-v5.1.0.zip` is **not** the published delivery. The corrected
+manual describes `Setup.zip` as containing the installer and explains the
+separate Setup.exe and manual PDF downloads.
 
 Example console BIOS filenames:
 
@@ -159,8 +158,8 @@ Settings > **CHECK UPDATES** asks the GitHub API for the newest publicly
 published O2EM-NG release and compares it with the installed version (v5.1.0).
 Draft releases are not returned by that API. If a newer public release exists,
 **VIEW RELEASE** opens the GitHub release page in the default browser. Nothing
-is downloaded or installed automatically. While v5.1.0 remains a draft, public
-update checks continue to report the current published release, v5.0.2.
+is downloaded or installed automatically. The published v5.1.0 release is
+returned by the update endpoint used by O2EM-NG.
 
 ## Beta 5 highlights
 
@@ -259,9 +258,9 @@ controller-port shortcut. NSC800 timing remains approximate.
   official catalogue/red numbers remain visible when `ROMS` is empty. Check the
   revised manual explanation and Figure 3A on pages 12-13.
 - About > Open O2EM-NG User Manual: normal opening and the missing-PDF error.
-  The button and updated manual PDF were reviewed and approved by the project
-  owner; the prepared release includes the same manual path and a separate
-  manual PDF download.
+  The button and corrected manual PDF were reviewed and approved by the project
+  owner; the published release includes the same manual path, the corrected
+  manual inside the installer and the separate manual PDF download.
 - Game Data mouse-wheel scrolling and saving only changed fields.
 - Media completeness: matching/counters are fixed, but not every media file is
   claimed individually verified; further investigation of potentially missing
@@ -290,18 +289,20 @@ upload BIOS or game ROM files.
 O2EM-NG does not include console BIOS files, C7010/C7420 firmware or game ROMs;
 supply your own legally obtained files. The v5.1.0 package rules include
 `BoxArt/`, `Manuals/`, `SCREENSHOTS/` and `Voice/`; their redistribution-rights
-basis is inventoried in `Docs/Media_Distribution_Inventory.md` and must be
-confirmed before public release. Game titles, artwork, manuals, gameplay
-visuals and voice samples remain subject to their respective rights holders.
-Package inclusion does not make media Git-tracked. The private
-`GAMEDATA/mycollection.db` and related copies/sidecars are never distributed.
+record is in `Docs/Media_Distribution_Inventory.md`. No per-file or per-folder
+redistribution basis is documented; publication follows the project owner's
+decision to proceed and is not a claim of verified rights clearance. Game
+titles, artwork, manuals, gameplay visuals and voice samples remain subject to
+their respective rights holders. Package inclusion does not make media
+Git-tracked. The private `GAMEDATA/mycollection.db` and related copies/sidecars
+are never distributed.
 
 O2EM-NG is a mixed-licence project. See `Docs/COPYRIGHTS.txt`,
 `Docs/CREDITS.md`, `Docs/SOURCE_PROVENANCE.md`, `Docs/THIRD_PARTY_NOTICES.md` and
 `Docs/Licenses/`.
 
-v5.1.0 is a prepared GitHub release draft, not published, and has no
-publication date. The published release remains v5.0.2. Publication follows
-only after the remaining release gates (isolated production-installer run and
-documented media/Voice redistribution basis) are satisfied; the website is
-handled separately.
+v5.1.0 was published on 22 December 2026 as O2EM-NG Beta 5 v5.1.0 - The Voice
+Christmas Update; the previous published release was v5.0.2. Documented
+limitations include that the final production installer has not yet been run
+in a fully isolated Windows environment/profile and that no per-file media/Voice
+redistribution basis is documented; the website is handled separately.
