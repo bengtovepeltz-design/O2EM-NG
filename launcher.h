@@ -14,4 +14,6 @@ bool LaunchRom(
     const GameInfo& game,
     RegionMode regionMode,
     const std::string& biosFile,
-    bool scanlines);
+    bool scanlines,
+    bool voiceEnabled,
+    int voiceVolume);

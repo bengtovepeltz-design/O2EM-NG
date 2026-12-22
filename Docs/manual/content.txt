@@ -1,0 +1,543 @@
+# Chapter 1|Introduction
+## What is O2EM-NG?
+O2EM-NG is a Windows x64 emulator for the Philips Videopac G7000, the Philips Videopac+ G7400 and the Magnavox Odyssey². It continues the original O2EM emulator and adds the NG generation: an independent MCS48 CPU core, a deterministic machine scheduler and timebase, a new video and audio implementation, C7010 Chess Module support and a Windows frontend with a deliberately Windows 95-inspired look.
+The emulator runs cartridge software. It does not contain console BIOS files, game ROMs or expansion firmware; you supply your own legally obtained files. The supplied catalogue describes the games and gives the library its structure. The v5.1.0 package includes the BoxArt, Manuals, SCREENSHOTS and Voice folders and this application manual; media distribution rights are recorded in Docs/Media_Distribution_Inventory.md and must be confirmed before public release.
+This manual describes O2EM-NG Beta 5 v5.1.0. v5.1.0 is in development and not released at the time of writing; it has no publication date. It is written for players: people who want to run Videopac and Odyssey² games, organise a library, read the original manuals and keep track of a physical collection. It is not a programmer's guide and it does not describe the internal emulation source code.
+## About this manual
+The manual follows the tabs of the application. Chapters 1 to 3 cover the background and first launch, Chapters 4 to 10 cover the Library, playback, media and your collection, and Chapters 11 to 14 cover settings, special hardware, troubleshooting and credits. Three appendices provide quick reference tables.
+The Library, Game Data and Settings screenshots were captured from O2EM-NG Beta 5 v5.1.0; the remaining screens use preserved v5.0.2 captures supplied for the manual. The About screenshot therefore predates the Open O2EM-NG User Manual button described in the text. File paths, game counts, ratings and collection statistics in the screenshots reflect the capture machine; your own library will show your own numbers. All screenshots and the logo are original owner-supplied images and have not been replaced with generated artwork.
+NOTE|Callout boxes mark information that prevents common mistakes. NOTE explains a behaviour, TIP suggests a convenient workflow and IMPORTANT warns about a limitation or a destructive action.
+## Main features
+- Windows 95-style frontend with a framed banner, beveled panels and classic 3D buttons.
+- Game Library with a supplied SQLite catalogue: official titles, descriptions, metadata, box art, manuals and screenshots.
+- Library views for all games, favorites, recently played titles and most played titles.
+- Personal five-star ratings, favorites and play history, stored separately from the catalogue.
+- Import Center for ROMs, BIOS and firmware, box art, PDF manuals and screenshots.
+- Edit Game Data for correcting titles, publishers, descriptions and other metadata, with grouped fields, Database ID/Box Art information, ROM Edition, per-game Region Override, compatibility controls and compatibility export.
+- A Manual tab that previews the selected game's PDF manual and opens it in your PDF viewer.
+- An About-page Open O2EM-NG User Manual button that opens this user manual from Docs\O2EM-NG_User_Manual.pdf without an internet connection.
+- My Real Collection: a separate database for your own physical cartridges, boxes and manuals.
+- SDL3 video, audio, keyboard, mouse and Xbox-compatible controller support.
+- Windowed or fullscreen operation, global region selection (Auto, PAL, NTSC), per-game Region Override and optional scanlines.
+- NG machine core with G7000/Odyssey² convergence, G7400/Videopac+ EF9340/EF9341 support, WAV-based The Voice and the C7010 Chess Module.
+- Bundled BoxArt, Manuals, SCREENSHOTS and Voice content in the v5.1.0 package; user additions are preserved by the installer.
+## Supported systems
+- Philips Videopac G7000, sold in North America as the Magnavox Odyssey².
+- Philips Videopac+ G7400, including its EF9340/EF9341 character display.
+- Odyssey² and Jopac variants, depending on the supplied BIOS and title.
+- The C7010 Chess Module: the chess cartridge plus its 8 KiB NSC800 firmware.
+- The Voice speech module, where a title supports it and WAV voice samples are present in the Voice folder (bundled in the v5.1.0 package).
+The machine a game runs on is determined by the selected BIOS and by the cartridge. A Plus title needs a Plus-capable BIOS to show its background layer, and the C7010 needs both the console BIOS and the C7010 firmware.
+## The About tab
+The About tab opens read-only project pages: About, Credits, Special Thanks, Roadmap and Release Notes. About explains the project, its O2EM heritage and the NG generation; Credits and Special Thanks list the people and organisations behind the emulator; Roadmap separates implemented features, v5.1.0 release preparation, known limitations and future plans; Release Notes record the current development status and published history. The About page has two buttons. Official GitHub project opens the public repository in your browser (an internet connection is needed). Open O2EM-NG User Manual opens the local Docs\O2EM-NG_User_Manual.pdf beside O2EM-NG.exe in the Windows default PDF viewer; it requires no internet. If the PDF is missing or cannot be opened, O2EM-NG shows a clear message with the expected path. This application manual is separate from the Manual tab used for a selected game's own manual.
+IMG|images/about.png|Figure 1. The About tab with the project's read-only pages and the GitHub link.|16.6
+## Requirements and expectations
+- A 64-bit Windows system. The package targets Windows x64 and ships the required SDL3, SDL3_image, SDL3_ttf, PDFium and Microsoft Visual C++ runtime DLLs beside the executable. Windows provides the default PDF viewer used by the manual buttons.
+- A display large enough for the window; 1920 × 1080 is recommended for the full three-column Library layout.
+- Keyboard and mouse. An Xbox-compatible controller is optional.
+- Your own legally obtained console BIOS, game ROMs and, for Plus titles, a G7400 BIOS.
+- The v5.1.0 package includes bundled box art, manuals, screenshots, Voice WAV samples and this application manual; you can add your own media.
+Compatibility varies by title and by hardware feature. The presence of a title in the catalogue is not a claim of perfect emulation. Known differences are listed in Chapter 13.
+# Chapter 2|A short history of Videopac and Odyssey²
+## Magnavox Odyssey²
+The Odyssey² was released by Magnavox in 1978 in North America. It was a cartridge-based console with a membrane keyboard, one joystick per player and a strong educational and family focus. Its hardware combined an Intel 8048-family CPU with the Intel 8244 video and sound device, which produced the character-based display, sprites, grid graphics and sound the platform is known for.
+The console's design made it more than a game machine. Cartridges such as Computer Intro, Calculator and the various typing and music titles used the keyboard, and the machine was marketed as an educational computer as well as a games console. That versatility is one reason the platform still has an active preservation community.
+## Philips Videopac G7000
+In Europe the same hardware family was sold by Philips as the Videopac G7000. The name, the packaging and some of the software differ from the American release, but the technology is the same. The G7000 became the platform's main European identity, and the Videopac name is still used for its game numbering: VP01, VP02 and so on.
+Many titles exist in several language and packaging versions. A Videopac cartridge may therefore share its game code with an Odyssey² cartridge while carrying different artwork, a different manual and a different title. O2EM-NG treats the game identity as the catalogue entry and lets you attach the media that belongs to your own copy.
+## Philips Videopac+ G7400
+The Videopac+ G7400 added a second display device: the Thomson EF9340/EF9341 character generator. This Plus layer can draw a high-resolution character background behind the normal console graphics, with its own colours, character set and transparency rules. Games written for it are marked with a plus sign, for example VP53+.
+The Plus layer is what gives titles such as Nightmare, Helicopter Rescue and Pickaxe Pete their detailed backgrounds. It is also the most delicate part of Videopac emulation, because the layer, the console graphics and the transparency rules must be combined in the right order.
+## From O2EM to O2EM-NG
+O2EM was created by Daniel Boris in 1997 and developed further by Andre de la Rocha from version 0.80 and Arlindo M. de Oliveira from version 1.16. It became the reference emulator for the Odyssey² and Videopac family and remained in use for decades.
+O2EM-NG continues that work. Beta 5 replaces the emulation engines with the NG machine, while keeping the familiar workflow: a library, a settings screen, media import and controller support. Original O2EM code and data remain part of the project under the Clarified Artistic License. Parts of the Intel 8244/8245 video device and the Thomson EF9340/EF9341 display device are adapted from MAME's BSD-3-Clause source, with the surrounding NG implementation restructured.
+## Preservation and purpose
+The project combines a practical Windows frontend with preservation of Videopac and Odyssey² games, documentation and hardware knowledge. It also documents the limits of that preservation: BIOS files and expansion firmware are supplied by the user, v5.1.0 packages include WAV voice samples and media folders whose rights basis is recorded separately in Docs/Media_Distribution_Inventory.md, and some hardware behaviour is still approximated. Chapter 14 records the people, projects and licences that make the work possible.
+# Chapter 3|Getting started
+## Before you begin
+You need the application package, a compatible console BIOS and at least one game ROM. A legal copy of the original cartridge or a legally distributed homebrew release is the right starting point. Do not download BIOS files or commercial ROMs from unofficial sites.
+O2EM-NG is distributed as a Windows installer and as a portable ZIP package. The installer installs for the current user under %LOCALAPPDATA%\Programs\O2EM-NG and does not require administrator rights. The portable package can be extracted to any folder; keep the whole folder together, because the executable needs the SDL3, SDL3_image, SDL3_ttf, PDFium and Microsoft C++ runtime DLLs that ship beside it. The v5.1.0 package includes the supplied catalogue, BoxArt, Manuals, SCREENSHOTS, Voice samples and this user manual.
+## Installation or portable use
+1. Install the package, or extract the portable ZIP to a folder such as D:\Games\O2EM-NG.
+2. Start O2EM-NG.exe once. The frontend uses or creates its local database and folder structure; bundled artwork, manuals, screenshots and Voice samples are ready in their folders.
+3. Close the application, add your own BIOS, ROM and optional media files (see below), then start it again.
+The application uses the folder that contains O2EM-NG.exe as its base folder. ROMs, BIOS files, media, the Voice folder, Docs and databases are read from and written to that folder and its subfolders. In a portable installation this keeps everything in one place; in an installed copy the base folder is the installation folder under your user profile.
+## First launch
+The startup screen shows the logo, the release name and the loading stage, for example "Opening game database...". When loading is complete, the main window opens with the Library tab.
+IMG|images/splash.png|Figure 2. The startup screen with the O2EM-NG logo, release name and loading progress.|13.5
+1. The startup screen disappears when the frontend has opened the catalogue, settings and library.
+2. The main window opens with the Library tab. With no ROMs, the list is empty but the catalogue is present.
+3. Open Settings, choose your BIOS and the region that matches your files.
+4. Add ROMs and media, then select a game in the Library and press Enter (or controller A) to play.
+TIP|Open this application manual from About > Open O2EM-NG User Manual. The Manual tab is separate: it shows the selected game's own PDF manual.
+TIP|If the Library stays empty after adding ROMs, check that the files are in the ROMS folder shown under Library Folders and that they have a supported extension.
+## Folder structure
+O2EM-NG uses a small set of folders beside the executable. The Library tab shows them under Library Folders with an OPEN button for each. Appendix B gives the complete reference.
+TABLE|Folder|Contents
+ROW|ROMS|Your game ROM files.
+ROW|BIOS|Console BIOS files, plus the optional C7010 and C7420 firmware subfolders.
+ROW|BOXART|Cover images and related artwork for the library (bundled content plus your own).
+ROW|SCREENSHOTS|Screenshots, animated GIFs and MP4 clips for the selected game (bundled content plus your own).
+ROW|MANUALS|PDF manuals for individual games (bundled content plus your own).
+ROW|Voice|WAV speech samples for The Voice (287 WAV files bundled in the v5.1.0 package).
+ROW|GAMEDATA|The game database, the My Real Collection database, backups, the compatibility CSV export and the collection CSV export. mycollection.db is private and never packaged.
+ROW|Docs|O2EM-NG's own documentation: O2EM-NG_User_Manual.pdf, quick start guide, changelog, credits, provenance, media inventory and licence texts.
+NOTE|Do not put your own notes or game manuals in Docs. Docs belongs to the application; game manuals go in MANUALS and covers go in BOXART. Voice holds speech samples for The Voice.
+## BIOS files
+Place a compatible console BIOS in the BIOS folder. The quick start guide names these examples:
+- G7000.bin - Philips Videopac G7000.
+- G7400.bin - Philips Videopac+ G7400, needed for Plus titles.
+- Odyssey2.bin - Magnavox Odyssey².
+You then choose the active BIOS in Settings. The Library tab shows the selected BIOS and region under Emulator Settings and System Information. If no BIOS is installed, the application reports it before launching a game and asks you to add one in the Import Center.
+The C7010 firmware is not a console BIOS. It belongs in BIOS\C7010\c7010_z80.bin. A C7420 firmware file in BIOS\C7420\c7420_z80.bin is detected and reported in Settings, but full C7420 emulation is not part of Beta 5.
+## ROM files
+Place your game ROMs in the ROMS folder. O2EM-NG recognises the standard Videopac naming used by the catalogue, for example vp_01.bin. Plus versions use a plus sign or one of the historical spellings: vp_53+.bin, vp_53pl.bin, vp_53_12.bin and similar. Plain and Plus versions are separate catalogue entries; VP53 and VP53+ are different games.
+The catalogue identity rules also recognise the historical Plus spellings vp_NN_12fix and vp_NN_16. These spellings resolve to the same N+ entry, so they do not create duplicate plain-number rows. If a ROM is named differently, add it with the Import Center and use Edit Game Data to identify and describe it.
+NOTE|File names are a convenience, not a guarantee. After importing, check the selected game's information. If the ROM was attached to the wrong entry, remove it and import it again.
+## Upgrading and backups
+Upgrading an existing installation preserves your user game database, custom metadata, My Real Collection records, favorites, ratings, play history, settings, ROMs, BIOS files, personal media and save data. The installer updates program files, documentation, licence texts and Docs\O2EM-NG_User_Manual.pdf. For BOXART, MANUALS, SCREENSHOTS and Voice it adds missing bundled files but does not overwrite an existing file with the same name, so user-supplied or user-modified media is preserved; user additions with other names are never removed. The portable ZIP is a plain archive: extracting it over an existing folder overwrites same-named files, so extract into a fresh folder or make a backup and merge carefully. The private GAMEDATA\mycollection.db and its copies, backups, exports and SQLite sidecars are never included in the package. A new installation receives the supplied catalogue seed.
+The application keeps automatic backups of the databases in GAMEDATA\Backups before changing an existing database. As with any Windows application, keep your own backup of personal data before a major upgrade. Copying the whole base folder while the application is closed is the simplest complete backup.
+# Chapter 4|The Game Library
+## Overview
+The Library is the heart of O2EM-NG. It combines the supplied catalogue, the ROM files you have installed and the media you have imported. The left side lists the games; the right side shows the selected game's cover, information and description, together with emulator settings, folder shortcuts and library statistics.
+IMG|images/library.png|Figure 3. The Library tab with the game list, cover viewer, Game Information (including ROM Edition, Voice Module and compatibility boxes), emulator settings and collection statistics.|16.6
+## The window
+The window uses a Windows 95-style title bar with minimise, maximise/restore and close buttons. Drag the title bar to move the window, double-click it to maximise or restore, and drag the window edges to resize it. The tab strip switches between Library, Edit Game Data, Import Center, Manual, Settings, About and My Real Collection.
+The File, Library, Settings, Tools and Help menu bar is part of the classic design. It is a visual shell rather than a working menu; all functions are reached through the tabs, the panels, the About-page buttons and the Settings page. The status bar at the bottom shows the active tab, the current view, the available shortcuts and a game counter. The EXIT button closes the application.
+## Views and navigation
+The Library has four views: All Games, Favorites, Recently Played and Most Played. Switch views with Page Up / Page Down or the controller's LB / RB buttons. The current view is shown in the status bar and above the game list.
+- Arrow keys or D-pad / left stick: move the selection.
+- Enter or controller A: play the selected game.
+- F or controller X: add or remove the game from Favorites.
+- Left / Right arrow or Tab: switch to the previous or next tab.
+- Page Up / Page Down or LB / RB: change the library view.
+- Esc or controller B: go back or close the current dialog.
+When the Screenshots viewer is active, Page Up / Page Down step through the screenshots of the selected game instead of changing the library view. Use the Box Art and Screenshots buttons below the viewer to choose the mode.
+## The game list
+Each row shows the Videopac number from the catalogue and the title. A plus sign after the number marks a Videopac+ title. A gold star marks a favorite. The list scrolls with the mouse wheel, the scrollbar or the keyboard.
+The official catalogue is shown in the Library even when the ROMS folder is empty or a game's ROM is not installed. A red number means that the game's ROM is not installed; a game with an installed ROM shows its number in the normal colour. You can still select a catalogue entry to review its cover, manual, information and screenshots, and use the Import Center or Library Quick Add to supply the missing ROM. Starting a game still requires its ROM file and a compatible console BIOS.
+IMG|images/catalog_red.png|Figure 3A. The official catalogue stays visible when ROMS is empty; red numbers mark games whose ROM is not installed. Cropped to the catalogue list.|8.0
+## Game information
+The information panel shows the catalogue metadata for the selected game: title, publisher, developer, year, genre, players, controls, voice module, Videopac+ status, ROM Edition, personal rating, manual availability, images/video count, Region Override state and favorite status. The header shows the catalogue number plate, G7000 and G7400 compatibility boxes and a note describing the selected BIOS/compatibility guidance. A THE VOICE badge appears for titles marked as using The Voice.
+The description panel below shows the catalogue description. Titles without a catalogue description show the text you have entered in Edit Game Data. If no description exists at all, the panel explains how to add one in Edit Game Data.
+## Cover and media
+The Cover / Media viewer shows the selected game's box art, screenshots and short videos. Use the Box Art and Screenshots buttons below the viewer to switch between them. The viewer supports still images, animated GIF files and MP4 clips, and it counts them in the Images/video row of the information panel. Screenshots and videos are matched to the selected game's catalogue identity even when its ROM is not installed; files belonging to other games and unlinked files in SCREENSHOTS are not included in the viewer or its counters.
+The Scale image option keeps the artwork proportional inside the viewer. The DELETE button removes the media that is currently displayed. Deleting moves the file to the Recycle Bin, so an accidental deletion can be undone in Windows.
+## Side panels
+- Emulator Settings: the active BIOS, region, scanlines and fullscreen, with the same values as the Settings tab.
+- Library Folders: open the ROMS, BOXART, SCREENSHOTS, MANUALS and BIOS folders, or open the base folder in Windows Explorer.
+- System Information: BIOS, region, frontend, architecture, build type, and C7010/C7420 firmware status.
+- Collection Statistics: library size, favorites and media counts.
+- My Real Collection: a short summary and list of your physical collection.
+## Quick add, recently played and favorites
+The bottom strip offers Library Quick Add buttons (Import ROM..., Import Cover... and Import Manual...), a Recently Played list and a Favorites list. The buttons open the same import workflows as the Import Center, but start from the selected game. Recently Played and Favorites provide a fast way back to the titles you use most; both are drawn from your personal database.
+# Chapter 5|Playing games and controllers
+## Starting a game
+Select a title in the Library and press Enter, controller A, or click START GAME. O2EM-NG loads the selected BIOS and cartridge and switches to the game display. The first press in the game window belongs to the emulated console: a Videopac title typically shows "SELECT GAME" and expects a number key.
+1. Press 1 on the keyboard to start game 1. Many titles then ask for a skill level or a number of players.
+2. Read the on-screen instructions. The original manual, if you have attached it, is available in the Manual tab.
+3. Press F5 or controller B (East) to reset the console at any time.
+4. Press Esc or controller Back/View to return to the Library.
+IMG|images/gameplay.png|Figure 4. A Videopac title running in O2EM-NG.|13.0
+## Keyboard controls
+O2EM-NG keeps the console keypad and the two joystick ports separate. The arrow keys and the numeric keypad control player 1; WASD and Space provide a second keyboard player. The console keypad uses the number row and the letter keys used by the original keyboard overlays.
+TABLE|Action|Keyboard
+ROW|Player 1 joystick|Arrow keys, or numpad 8 / 5 / 4 / 6
+ROW|Player 1 fire|Right Shift, or Right Ctrl on the numeric keypad
+ROW|Player 2 joystick|W / A / S / D
+ROW|Player 2 fire|Space
+ROW|Console keypad|Number keys 0 to 9 and letter keys
+ROW|Reset the console|F5
+ROW|Return to the Library|Esc
+The console keypad mapping follows the original O2EM key table, including Enter, Space, the full stop (STOP) and the slash key. Chess move entry and most menu choices use the keyboard, even when a controller is connected.
+## Xbox-compatible controllers
+An Xbox-compatible controller works alongside the keyboard. Connect the controller before starting O2EM-NG; the frontend detects it automatically. SDL3 opens the controller and the input layer maps the standard gamepad buttons.
+IMG|images/xbox_controller.png|Figure 5. An Xbox-compatible controller can be used for the frontend and for gameplay.|6.2
+TABLE|Action|Controller
+ROW|Select in the frontend|A (South)
+ROW|Back or close|B (East)
+ROW|Navigate the frontend|D-pad or left stick
+ROW|Add or remove favorite|X (West)
+ROW|Change library view|LB / RB
+ROW|Move the joystick in game|D-pad or left stick
+ROW|Fire in game|A (South)
+ROW|Reset the console in game|B (East)
+ROW|Return to the Library|Back / View
+ROW|Swap the joystick ports|Y (North)
+On the frontend, Y is unused so that it remains reserved for controller-port switching during emulation. The keyboard and controller can be used together; a second connected controller is assigned to player 2.
+## Two players and joystick ports
+Videopac titles use two joystick ports. Many games expect player 1 on port 1 and player 2 on port 2, but some titles are wired the other way round. Press Y (controller) while a game is running to swap the ports; the emulator shows a short notification.
+The swap is a session setting, not a saved preference. A new game starts from the normal assignment. Keyboard player 1 and player 2 remain separate from the swapped controller ports, so the keyboard stays available for the console keypad and chess input.
+## Reset and leaving a game
+F5 or controller B resets the console; Esc or controller Back ends the session and returns to the Library. Save states are not part of Beta 5; use a game's own continue or password feature where available.
+# Chapter 6|Import Center
+## Purpose
+The Import Center adds your own files to the library: ROMs, BIOS and firmware, PDF manuals, box art and screenshots. It also removes media safely when you no longer want it. It works on the whole catalogue, not only on the games you already have.
+IMG|images/import_center.png|Figure 6. The Import Center with the catalogue, media status and per-media buttons.|16.6
+## The game catalogue list
+The left side lists the catalogue. A bracketed x in front of a title shows that the corresponding ROM is present; titles without a ROM can still be selected so that media or a BIOS can be added. Selecting a title shows its current media status: ROM, cover, manual and screenshots.
+The catalogue uses the same numbering as the Library, including separate entries for plain and Plus versions. Importing a file while the wrong title is selected attaches the file to that title; check the information panel afterwards.
+## Media rows
+Each row has its own buttons:
+TABLE|Row|Buttons|What it does
+ROW|ROM|IMPORT / DELETE|Add a ROM file, or move the current ROM to the Recycle Bin.
+ROW|BIOS|ADD / DELETE|Install BIOS or firmware files; delete files that are no longer needed.
+ROW|MANUAL|ADD / DELETE|Attach a PDF manual for the selected game.
+ROW|COVER|ADD / DELETE|Attach box art for the selected game.
+ROW|SCREENSHOTS|ADD / DELETE|Add screenshots, GIFs or MP4 clips; DELETE removes the image currently displayed.
+## Importing a ROM
+1. Select the catalogue entry in the Import Center.
+2. Press IMPORT in the ROM row.
+3. Choose the ROM file in the file dialog. The Import Center copies it into the ROMS folder and refreshes the library.
+4. Press DELETE in the ROM row to remove the installed ROM. The file is moved to the Recycle Bin.
+The keyboard shortcuts 1 to 5 open the ROM, BIOS, Manual, Cover and Screenshot import dialogs while the Import Center is active.
+## Importing BIOS and firmware
+The BIOS row shows how many BIOS files are installed. Press ADD to install a console BIOS, and select the active BIOS in Settings. The C7010 and C7420 firmware files belong in their own subfolders under BIOS; they are detected separately and are not mixed into the console BIOS list.
+Do not delete the BIOS that the selected configuration needs. If the ROM row says the ROM is present but a game refuses to start, check the BIOS first.
+## Importing manuals, covers and screenshots
+- MANUAL: attach one PDF for the selected game. The Manual tab previews it.
+- COVER: attach the box art shown in the Library and in My Real Collection.
+- SCREENSHOTS: attach any number of images, animated GIFs or MP4 clips. The viewer shows them in the order they are found.
+Descriptive names keep media organised: for example vp_01.bin, 01.jpg and 01_manual.pdf. Naming alone is not a guarantee; check the selected game's information after importing. If a file was attached to the wrong entry, use Delete and import it again under the correct title. The Import Center does not manage Voice samples; place WAV files directly in the Voice folder.
+## Unknown games
+ROMs that do not match a catalogue entry are still added to the library. They appear without catalogue metadata; use Edit Game Data to give them a title, publisher, year and description. They can then be favorited, rated and collected like any other title.
+NOTE|Delete moves files to the Recycle Bin. Screenshot deletion removes the image currently displayed in the viewer. Neither action changes your original ROM files unless you explicitly delete the ROM.
+# Chapter 7|Edit Game Data
+## Viewing game data
+The Edit Game Data tab first shows the recorded data for the selected title in a fixed GAME IDENTITY block and three scrollable groups.
+IMG|images/game_data_view.png|Figure 7. Library Game Information showing ROM Edition, Region Override, Voice Module and G7000/G7400 compatibility boxes.|15.5
+The fixed GAME IDENTITY block shows the Database ID (the SQLite primary key of this entry), Videopac No. (the catalogue identity), ROM File, Box Art File and the full resolved Box Art path. The fields below are grouped:
+- GAME INFORMATION: Catalog ID, Title, Year, Publisher, Developer, Genre, Players and Controls.
+- COMPATIBILITY: The Voice Supported, Videopac+, G7000 Compatible, G7400 Compatible, Enhanced Plus Graphics and ROM Edition / Region.
+- ADDITIONAL INFORMATION: Short Description, Game Description, Trivia / History and Manual Path.
+The data comes from the supplied catalogue, your local database, metadata files and the files found in the media folders. The Manual Path row shows the resolved file path, which is useful when a game manual does not open. Use the mouse wheel to scroll the field list; the Library is locked while the editor is open.
+## Field reference
+TABLE|Field|Purpose
+ROW|Database ID|Read-only SQLite primary key of the library entry.
+ROW|Videopac No.|The catalogue identity, such as 01 or 53+.
+ROW|ROM File|The installed ROM file name.
+ROW|Box Art File / Full path|The resolved cover file name and full path.
+ROW|Catalog ID|The catalogue identity used to match the entry.
+ROW|Title|The displayed game title.
+ROW|Year|The release year.
+ROW|Publisher|The publisher, as recorded in the catalogue.
+ROW|Developer|The developer, as recorded in the catalogue.
+ROW|Genre|The game genre.
+ROW|Players|The supported number of players.
+ROW|Controls|Joystick, keyboard or game-specific controls.
+ROW|The Voice Supported|Yes/No metadata for titles that use The Voice.
+ROW|Videopac+|Whether the title uses the Plus display layer.
+ROW|G7000 Compatible|Whether the title runs on a G7000 configuration (Yes/No; Unknown when unverified).
+ROW|G7400 Compatible|Whether the title runs on a G7400 configuration (Yes/No; Unknown when unverified).
+ROW|Enhanced Plus Graphics|Whether a G7400 Plus title uses enhanced Plus graphics.
+ROW|ROM Edition / Region|Two choice boxes: ROM Edition and per-game Region Override.
+ROW|Short Description|A one-line description used in compact panels.
+ROW|Game Description|The full description shown in the Library.
+ROW|Trivia / History|Background notes for the title.
+ROW|Manual Path|The resolved manual file.
+## ROM Edition and Region Override
+The ROM Edition choice cycles through Other / Unknown, Videopac - Europe, Odyssey² - USA and Odyssey - Brazil. It is presentation metadata and does not change the console or BIOS choice.
+The Region Override choice cycles through Global, PAL and NTSC. Global uses the saved global Region Mode from Settings. PAL or NTSC applies to that game launch only and never changes the saved global setting. The G7400 hardware profile is PAL: if you request NTSC for a G7400 configuration, the Library shows "NTSC requested (G7400: PAL)" and the G7400 timing stays PAL. The Library Game Information panel shows the effective state, for example "Global (AUTO)", "PAL (Game Override)" or "NTSC (Game Override)".
+## Editing
+Press EDIT GAME DATA (or Enter) to switch to edit mode. The selected field is highlighted. Use Up / Down or the mouse wheel to move through the fields. Enter toggles in-place typing for the selected text field; for the long Description and Trivia fields, pressing Enter again opens a larger editor window.
+IMG|images/game_data_edit.png|Figure 8. The Edit Game Data tab in edit mode, with GAME IDENTITY, grouped fields, SAVE, CANCEL and RESET COMPAT.|13.5
+- Up / Down: move between fields.
+- Enter: edit the selected field, or open the full editor for Description and Trivia.
+- Esc: cancel the current edit.
+- Ctrl+S: save the current changes.
+- Yes/No fields: click Yes or No; click again to change the value.
+- Edition / Region Override: click the choice box to cycle its value.
+- SAVE: store the changes in your local database.
+- CANCEL: discard the changes and return to view mode.
+- RESET COMPAT.: clear the Videopac+ and G7000/G7400/Plus compatibility overrides and return Region Override to Global. The Voice Supported and ROM Edition values are left unchanged.
+## Saving, deleting and exporting
+SAVE writes your changes to the personal database. The supplied catalogue is read-only, so corrections are stored as your own overrides and are not written back into the shared catalogue. Only fields that were changed are updated. A future catalogue update can therefore replace catalogue data without losing your edits.
+DELETE GAME DATA removes the database entry for the selected title after a confirmation. It does not delete ROM files, covers, screenshots or manuals, and an installed ROM remains as a basic entry. The plus and plain versions are affected independently.
+In view mode, EXPORT COMPAT. writes the saved console-compatibility overrides to GAMEDATA\console_overrides.csv (columns: rom_filename, title, catalog_id, videopac_plus, g7000_compatible, g7400_compatible, enhanced_plus_graphics). If no saved compatibility overrides exist, O2EM-NG shows an explanation instead of writing an empty file.
+WARN|Region Override is a launch preference, not a global setting change. G7400 always runs PAL timing, and per-game NTSC is a request on a G7400 configuration. Keep a backup of your GAMEDATA folder before large metadata changes.
+# Chapter 8|Manuals and media
+## The Manual tab
+The Manual tab previews the selected game's PDF manual. Select a game in the Library first, then open the Manual tab. The tab shows the game title, the PDF file name and a preview of the first page.
+IMG|images/manual_tab.png|Figure 9. The Manual tab with a preview of the selected game's manual.|13.5
+Click the preview, press Enter, or press controller A to open the complete PDF in your default PDF viewer. The viewer is a separate Windows application; O2EM-NG hands the file to it and does not display the full document inside the emulator window.
+## The application user manual
+The application's own user manual is opened from the About tab with the Open O2EM-NG User Manual button. It resolves Docs\O2EM-NG_User_Manual.pdf relative to O2EM-NG.exe, opens the local PDF in the Windows default PDF viewer and needs no internet connection. The same file path is used by the application, portable ZIP and installer. If the file is missing or cannot be opened, O2EM-NG shows a clear error message with the expected path and a hint to check the PDF viewer association. This is separate from the Manual tab, which is for a selected game's manual. The Quick Start guide and licence documents are also in Docs.
+## Media types
+O2EM-NG uses these per-game media types:
+- Box art: the cover image shown in the Library and in My Real Collection.
+- Screenshots: still images, animated GIFs or MP4 clips shown in the Cover / Media viewer.
+- Manuals: PDF files for individual games.
+- Video: MP4 clips, counted as media and played in the viewer.
+The Library counts images and videos in the Images/video row. A game can have a cover but no screenshots, or screenshots but no manual; the information panel and the Import Center show which media are present.
+The Voice speech samples are stored separately in the Voice folder as WAV files and are not per-game viewer media; see Chapter 12.
+The v5.1.0 package ships bundled BoxArt, Manuals, SCREENSHOTS and Voice content. The installer adds missing bundled files without overwriting an existing same-named file, so your own media is preserved; the portable ZIP is a plain archive and can overwrite same-named files on extraction.
+## Docs, Manuals and Voice
+Three folders have similar names but different purposes:
+TABLE|Folder|Contents
+ROW|Docs|O2EM-NG's own documentation: O2EM-NG_User_Manual.pdf, quick start guide, changelog, credits, provenance, media inventory and licence texts.
+ROW|MANUALS|PDF manuals for individual games.
+ROW|Voice|WAV speech samples for The Voice.
+Keep them separate. Game manuals belong in MANUALS, speech samples belong in Voice, and the Docs folder is part of the application and is not managed by the Import Center.
+# Chapter 9|Favorites and ratings
+## Two separate features
+O2EM-NG keeps two independent personal signals for each game:
+TABLE|Feature|What it is|How to use it
+ROW|Favorite|A bookmark: the game appears in the Favorites view and the Favorites panel.|Press F or controller X in the Library, or click the gold star column.
+ROW|Rating|Your personal score from zero to five stars.|Click the stars in the Rating row of the Game Information panel.
+A favorite is not a rating, and a rating is not a favorite. A game can be a favorite with no rating, or rated five stars without being a favorite. Both are stored in your local database and survive restarts and catalogue updates.
+## Favorites
+The Favorites view (Page Up / Page Down) lists every favorite. The Favorites panel on the Library page shows a short list for quick access. Pressing F or controller X toggles the selected game, and the star in the game list updates immediately.
+## Personal ratings
+The Rating row draws five stars that you can click directly. Click a star to set a rating from one to five. Click the currently selected final star again to clear the rating. Ratings are saved as soon as you click and appear in the information panel.
+## Recently played and most played
+O2EM-NG records each launch. Recently Played lists the last titles you started, and Most Played ranks titles by launch count. These views are generated from your play history; they do not change the catalogue.
+NOTE|Favorites, ratings and play history belong to your local data. They are not sent anywhere and are not part of the shared catalogue.
+# Chapter 10|My Real Collection
+## Purpose
+My Real Collection is a separate page and database for your physical Videopac collection: the cartridges, boxes and manuals you own. It is intentionally separate from the Game Library: the catalogue stays a reference, while your collection records the actual items on your shelf. Linking an entry reuses its title, number and box art, but nothing is written into the main catalogue. Removing an entry never deletes a library game or a ROM.
+IMG|images/collection.png|Figure 10. My Real Collection with the collection table, game details and collection statistics.|15.5
+## The collection table
+The table lists one row per entry with the columns Owned, No., Title, Cartridge, Box, Manual and Wanted. A tick means that you own that component. The No. column uses the catalogue number, so entries sort and read like the game library even when the title is your own.
+The Game Details panel shows the selected entry's cover, catalogue ID, title, region, cartridge/box/manual presence, separate conditions, purchase source, date added, shelf or storage location, and notes. The Collection Stats panel counts owned cartridges, boxed games, manuals, complete sets (cartridge + box + manual), duplicates and wanted titles, both as numbers and as percentages of the catalogue.
+## Adding an entry
+1. Open My Real Collection.
+2. Press Add Entry...
+3. Choose a library title in the Reference list, or choose Manual entry - no reference and type the details yourself.
+4. Record the region, conditions, quantity, purchase source, purchase date, date added, shelf/storage location and any notes.
+5. Tick Owned, and tick Cartridge, Box and Manual for the parts you actually have.
+6. Press OK.
+IMG|images/collection_add.png|Figure 11. The Add Collection Entry dialog, with a library reference list and manual entry fields.|12.0
+## Fields in the dialog
+TABLE|Field|Meaning
+ROW|Reference|A library title whose number, title and cover are reused, or Manual entry.
+ROW|Catalog ID / Title|The catalogue key and display title of the entry.
+ROW|Region|The regional version you own, for example Europe (PAL).
+ROW|Cartridge / Box / Manual Condition|Separate condition values for each component.
+ROW|Quantity|How many copies you own. Zero is corrected to one for an owned entry.
+ROW|Purchase source / Purchase date|Where and when you acquired the item.
+ROW|Shelf / Storage|Where the item is stored.
+ROW|Notes|Free text for anything else.
+ROW|Owned / Cartridge / Box / Manual / Wanted|The presence flags and the wanted marker.
+## Managing the collection
+- Edit Entry... changes the selected record.
+- Remove deletes the selected record after a confirmation.
+- Mark Wanted adds the selected title to the wanted list; the button changes to Unmark Wanted when the entry is already wanted.
+- Export List... writes the collection to GAMEDATA\mycollection.csv for spreadsheets or insurance records.
+- The search box filters the collection list as you type.
+# Chapter 11|Emulator settings
+## The Settings tab
+Settings contains the options that affect emulation and the application as a whole. The same emulator settings also appear in the Library's Emulator Settings panel, where they can be changed without leaving the game list.
+IMG|images/settings.png|Figure 12. The Settings tab with fullscreen, global region, scanlines, BIOS selection, The Voice group and firmware status.|15.5
+## Options
+TABLE|Setting|Description
+ROW|Fullscreen (changes immediately)|Switches between windowed and fullscreen. Applied immediately and remembered.
+ROW|Region Mode|The global Auto, PAL or NTSC setting. PAL is usual for European Videopac files; NTSC for North American Odyssey² software. A per-game Region Override in Game Data does not change this saved setting.
+ROW|Scanlines|Adds a subtle scanline effect to the game display.
+ROW|BIOS File|The console BIOS used for the next game. The list shows the files found in the BIOS folder.
+ROW|The Voice Enabled|Turns WAV-based speech playback on or off. Samples are loaded from the Voice folder.
+ROW|Voice Volume|0%, 20%, 40%, 60%, 80% or 100%. The Voice is mixed with the normal game audio.
+ROW|Voice samples|Reports how many WAV samples are loaded, or "not installed" when none are found. Place WAV files in the Voice folder.
+ROW|Current version|The installed application version, v5.1.0 in this release.
+ROW|NSC800 firmware|Reports the C7010 and C7420 firmware found in BIOS\C7010 and BIOS\C7420. C7420 detection does not enable emulation.
+ROW|Check updates|Asks the GitHub update service for a newer version; requires an internet connection. VIEW RELEASE opens the release page in your browser when a newer version is available; nothing is downloaded or installed automatically.
+NOTE|If a game runs too fast, too slow or with an unstable picture, try the other global region setting or set a per-game Region Override in Game Data. A Plus title without its background layer usually needs a Plus-capable BIOS, not a different region.
+# Chapter 12|Special hardware
+## Standard machines
+The standard machine is emulated by the NG machine core: the MCS48 CPU, the 8244/8245 video device, the sound hardware and the two joystick ports. Standard titles run on this configuration with a G7000, Odyssey² or Jopac BIOS. The selected BIOS determines the machine's region and, for Plus titles, whether the Plus layer is available.
+## Philips Videopac+ G7400
+The G7400 adds the Thomson EF9340/EF9341 character display. The NG core implements the Plus layer, its character memory, display attributes and the transparency rules that combine it with the console graphics. Plus titles are marked with a plus sign in the Library and need a Plus-capable BIOS such as G7400.bin.
+Plus emulation combines two pictures: the normal console output and the high-resolution character plane. If a Plus title shows its sprites and text but no detailed background, the first thing to check is the selected BIOS. A standard G7000 BIOS cannot display the Plus layer.
+## C7010 Chess Module
+The C7010 is a chess module with its own NSC800 processor, mounted between the console and the cartridge. Support in O2EM-NG requires three things:
+- the selected console BIOS (for example G7000.bin);
+- the 8 KiB C7010 firmware in BIOS\C7010\c7010_z80.bin;
+- the chess cartridge ROM, for example ROMS\vp_C7010.bin.
+The Settings page reports whether the C7010 firmware is installed, and the Library's System Information panel shows the same status. The firmware is not a replacement for the console BIOS.
+IMG|images/chess.png|Figure 13. The C7010 Chess Module in play, with the board, coordinates and the computer's move.|14.0
+C7010 support is complete and accepted by the project owner. It is not open work for v5.1.0.
+To start a game, press 1 at SELECT GAME, choose Y/YES to play white or N/NO to play black, choose a level, then enter a move such as E2-E4 and press Enter. Level 1 is tournament mode, not the easiest level; level 2 is a beginner level with an approximate ten-second response time on the original hardware. Emulator thinking times may differ.
+When you choose white, your pieces appear at the bottom of the board, with A-H from left to right and rank 1 at the bottom. Choosing black reverses the board orientation. Keyboard Y/YES is a chess choice; Xbox Y is the controller-port shortcut, so do not confuse the two.
+NOTE|C7010 timing uses an approximate NSC800 instruction budget. Exact hardware thinking times have not been established, and the emulator may answer faster or slower than the original module.
+## C7420 Home Computer
+The C7420 Home Computer cartridge is a future milestone. Beta 5 detects a C7420 firmware file in BIOS\C7420 and reports it in Settings, but full C7420 emulation (Z80, BASIC, storage and file transfer) is not part of this release. Do not expect C7420 software to run.
+## The Voice
+The Voice speech module is supported through the WAV-based voice device. Titles that use speech are identified by the Voice Module field in the catalogue and the THE VOICE badge in the Library. WAV samples are read from the Voice folder in the application base folder (the v5.1.0 package includes 287 WAV files there). In Settings, tick Enabled, choose Voice Volume (0%, 20%, 40%, 60%, 80% or 100%) and check the status line: "Voice samples: N loaded" confirms the files were found; "Voice samples: not installed" means the folder has no usable samples. Disabled, zero volume or missing samples produce no speech while the game audio continues.
+The existing WAV-based voice has a raspy synthesized character. This is accepted for v5.1.0 and is not a release blocker. Native Voice (synthesized speech) is a separate feature and is not integrated in this version. Voice samples are mixed with the normal game audio.
+## Compatibility limits
+Real G7400 and analog audio hardware validation remains limited, and broad title coverage continues as beta testing. The C7010 support is complete and accepted by the project owner; its NSC800 timing remains approximate. The known emulation differences are listed in Chapter 13 rather than hidden in this chapter.
+# Chapter 13|Troubleshooting
+## Quick checks
+TABLE|Symptom|First check
+ROW|The Library is empty|ROM files are in ROMS and are installed; refresh by restarting.
+ROW|A game will not start|A BIOS is installed and selected in Settings.
+ROW|The picture rolls or runs at the wrong speed|Try the other Region Mode (PAL or NTSC).
+ROW|A Plus game has no background|Use a Plus-capable BIOS such as G7400.bin.
+ROW|The controller does nothing|Connect it before starting and test with the keyboard.
+ROW|Player 1 controls player 2|Press Y on the controller to swap the ports.
+ROW|A game manual does not open|Check the Manual Path and the PDF file in MANUALS.
+ROW|The application manual does not open|Check Docs\O2EM-NG_User_Manual.pdf beside O2EM-NG.exe and the default PDF viewer.
+ROW|The Voice is silent|Check Enabled, Voice Volume and Voice samples status in Settings; check the Voice folder.
+ROW|A per-game region has no effect|Check Region Override in Game Data; G7400 stays PAL even for an NTSC request.
+ROW|A cover or screenshot is missing|Check BOXART or SCREENSHOTS and the game's media status.
+ROW|The editor caret is confusing|Leave and re-enter the field; the text is saved correctly.
+## The Library is empty
+- Check that the ROM files are in the folder shown under Library Folders > ROMs. The folder on disk is ROMS.
+- Use Import Center > ROM > IMPORT for a single file, then return to the Library.
+- Confirm that the file extension is supported and that the file is a ROM, not a ZIP archive.
+- Restart the application after adding files outside the Import Center so the library is rescanned.
+## Missing BIOS
+- Place a compatible BIOS in the BIOS folder.
+- Select it in Settings > BIOS File.
+- For Plus titles, use a G7400 BIOS such as G7400.bin.
+- The C7010 chess cartridge also needs BIOS\C7010\c7010_z80.bin.
+- The C7420 status line only reports a detected firmware file; it does not enable C7420 emulation.
+## A game does not start or does not respond
+- Press 1 at the SELECT GAME screen.
+- Check the selected region (PAL or NTSC) in Settings.
+- Reset with F5 and try again.
+- Some titles need a specific BIOS, a second player or a keyboard choice before the joystick works.
+- For chess, use the keyboard for Y/N choices and move entry.
+## Display and fullscreen problems
+- Switch fullscreen off in Settings and back on again.
+- Choose the other region if the picture rolls or runs at the wrong speed.
+- Turn scanlines off to check whether the effect is the cause.
+- Resize the window if panels overlap at an unusual size; 1920 × 1080 is the recommended layout.
+- A Plus title without its background layer usually indicates the wrong BIOS, not a display fault.
+## Controller problems
+- Connect the controller before starting O2EM-NG.
+- Use the keyboard to confirm that the game itself is running.
+- Press Y to swap the joystick ports if player 1 controls player 2.
+- Remember that the frontend uses A, B and X, while Y is reserved for port swapping in game.
+- If two controllers are connected, the second is assigned to player 2.
+## Media problems
+- Check that the files are in BOXART, SCREENSHOTS or MANUALS and that the game's media status shows them.
+- Use the Import Center's ADD buttons for the selected game.
+- Media names and game numbers must match the entry you are viewing.
+- If a file was attached to the wrong entry, delete it and import it again.
+- A game manual must be a PDF file; this application user manual is not a game manual and does not belong in MANUALS.
+- If the application manual button reports a missing file, confirm Docs\O2EM-NG_User_Manual.pdf is next to O2EM-NG.exe. The button opens a local file only and does not use the internet.
+- If The Voice is silent, confirm the Voice folder contains WAV samples and Settings shows "Voice samples: N loaded". Check Enabled and Voice Volume. The Voice's raspy synthesized character is expected in this release.
+- The installer adds missing bundled media but does not overwrite existing same-named files; the portable ZIP can overwrite same-named files when extracted over an existing folder.
+## Collection and export problems
+- Select an entry before using Edit Entry, Remove, Mark Wanted or Export List.
+- A title is required before an entry can be saved.
+- Export writes GAMEDATA\mycollection.csv; check that the folder is writable.
+- Removing an entry removes the collection record only, never a ROM or a library game.
+## Known issues in v5.1.0
+- Puzzle Piece Panic! does not draw its playfield objects. The cause was not established after stage 3Q; the work is deferred and no fix is scheduled for v5.1.0.
+- Audio is substantially improved but not yet subjectively perfect. The WAV-based The Voice has a raspy synthesized character; this is accepted and is not a release blocker.
+- Flash Point remains the single G7000 pixel-perfect comparison difference.
+- The VPP static-character orientation follows the readable legacy/BIOS convention; MAME renders the same static charset mirrored.
+- The G7400 hardware profile is always PAL; a per-game NTSC request is shown as a request and does not change G7400 timing.
+- C7010 support is complete and accepted by the project owner; NSC800 timing remains approximate.
+- Native Voice is separate and not integrated in v5.1.0.
+- C7420 firmware is detected in Settings only; C7420 emulation is not included.
+- Real G7400 and analog audio hardware validation remains limited; broad title coverage is still under beta testing.
+- The Edit Game Data caret/text-selection polish is a minor deferred item. The mouse wheel scrolls Game Data, and the Library is locked while the editor is open.
+## Reporting a problem
+Report problems through the GitHub issue tracker at https://github.com/bengtovepeltz-design/O2EM-NG/issues. Include the application version (v5.1.0; note that it is in development and not released at the time of writing), the game title and number, the selected BIOS and region, any per-game Region Override, whether a controller was connected, and the exact steps that reproduce the problem. A screenshot of the window and, for media problems, the file names and folder locations help considerably. Do not attach ROMs, BIOS files or copyrighted manuals.
+# Chapter 14|Credits and acknowledgements
+## O2EM-NG development
+O2EM-NG project direction and independently developed work: Bengt-Ove Peltz, O2EM-NG Project, https://o2em-ng.eu. O2EM-NG development: Copyright © 2026 Bengt-Ove Peltz.
+The independently developed work includes the MCS48-NG Intel 8048 CPU implementation, the NG machine scheduler, timebase, host boundary and modular machine architecture, the NG audio device, the WAV-based The Voice device, the C7010 Chess Module and NSC800 implementation, the NG cartridge mapper classes and cartridge/bus integration, the Windows frontend, settings, Import Center, media viewer, About-page application-manual opening and Xbox-compatible controller integration, the Game Library, catalogue migration, My Real Collection, favorites, personal ratings, play history, per-game Region Override, ROM Edition and compatibility guidance, and build, packaging, release engineering, testing, documentation, the v5.0.2 licensing and provenance work and the v5.1.0 release preparation.
+Additional O2EM-NG contributors are recorded in the project Git history.
+## Original O2EM project
+O2EM-NG continues and extends the original O2EM emulator. Original O2EM project: http://o2em.sourceforge.net/
+The original copyright notice is reproduced here exactly as required:
+QUOTE|copyright 1996/1998 by Daniel Boris <dboris@comcast.net>
+QUOTE|Developed by Daniel Boris, Andre de la Rocha and Arlindo Oliveira
+QUOTE|This package is released under the Clarified Artistic License (see COPYING)
+Original developers:
+- Daniel Boris - creator of O2EM and the original 8048/VDC emulation work.
+- Andre de la Rocha - O2EM development from version 0.80.
+- Arlindo M. de Oliveira - O2EM development from version 1.16.
+Historical contributors and technical references:
+- Mark Guttenbrunner (Manopac) - extensive work on the original O2EM emulator and on preserving and explaining Philips Videopac/Odyssey² hardware. His research and emulation work remain an important technical reference for O2EM-NG.
+- Sören Gust - hardware documentation, emulator patches, MegaCART bank-switching support, Videopac+ research and compatibility work. Parts of that work remain part of the technical heritage inherited by O2EM-NG.
+- Heitor Barcellos - creator of the original O2EM Launcher frontend.
+These historical contributors are acknowledged for their work. They are not listed as copyright holders unless a separate copyright notice establishes that status. Original O2EM code and data remain under the Clarified Artistic License; the complete text is in Docs/COPYRIGHTS.txt.
+## MAME project and contributors
+MAME - Multiple Arcade Machine Emulator: https://www.mamedev.org/
+Parts of the O2EM-NG Intel 8244/8245 VDC and Thomson EF9340/EF9341 VPP implementations have been adapted from MAME's BSD-3-Clause licensed source code. The surrounding O2EM-NG implementations are restructured; this is not a copy of the complete MAME files.
+Reference revision: MAME 0.289, pinned commit 6512b9adc62a2458c412342268f500f8489edb95, files src/devices/video/i8244.cpp, i8244.h, ef9340_1.cpp and ef9340_1.h.
+Copyright holders for the referenced files:
+- Peter Trauner - Intel 8244/8245 VDC.
+- Wilbert Pol - Intel 8244/8245 VDC and Thomson EF9340/EF9341 VPP.
+- hap - Intel 8244/8245 VDC and Thomson EF9340/EF9341 VPP.
+Additional acknowledgement: Kevin Horton, acknowledged in the MAME i8244 source.
+MAME as a whole is distributed under GPL-2.0-or-later, but the referenced files carry an explicit per-file BSD-3-Clause declaration. The complete BSD 3-Clause text and disclaimer are in Docs/Licenses/LICENSE.MAME-BSD-3-Clause.txt. MAME is a registered trademark of Gregory Ember. O2EM-NG is not affiliated with, endorsed by or sponsored by MAME or its contributors.
+## Special thanks
+- Brian Dehli, Tvspil.dk - generous support of the O2EM-NG project, including assistance in locating rare Videopac documentation, sharing knowledge, and contributing original Videopac cartridges and physical reference material for preservation and testing.
+- Mark Guttenbrunner (Manopac) and Sören Gust - see the historical contributors above.
+- The Videopac and Odyssey² communities, collectors and archivists - testing, documentation and preservation work.
+- Beta testers and community reporters - testing games, hardware configurations, controllers and edge cases, and reporting reproducible issues.
+## Third-party libraries and build tools
+TABLE|Component|Copyright|Licence
+ROW|SDL3, SDL3_image, SDL3_ttf|Sam Lantinga and SDL contributors|zlib
+ROW|FreeType (in SDL3_ttf)|David Turner, Robert Wilhelm, Werner Lemberg and FreeType contributors|FreeType License
+ROW|HarfBuzz (in SDL3_ttf)|Google, Inc. and HarfBuzz contributors|Old MIT
+ROW|PDFium|PDFium Authors|MIT and third-party notices
+ROW|Microsoft Visual C++ runtime; Visual Studio and Windows SDK|Microsoft Corporation|Microsoft license terms; build tools not redistributed
+ROW|SQLite (Windows winsqlite3.dll)|SQLite authors / Microsoft Windows|Public domain / system component
+## Licensing and provenance
+O2EM-NG contains a combination of original O2EM heritage under the Clarified Artistic License, independently developed O2EM-NG code, permitted adaptations of MAME BSD-3-Clause source code, and third-party libraries under their respective licences.
+The project documents are Docs/COPYRIGHTS.txt (Clarified Artistic License and original O2EM notice), Docs/THIRD_PARTY_NOTICES.md (third-party notice mapping), Docs/SOURCE_PROVENANCE.md (component-level provenance), Docs/CREDITS.md (canonical credits), Docs/Media_Distribution_Inventory.md (media and Voice distribution inventory) and Docs/Licenses/ (full licence texts).
+The project also records open questions about hardware character-data copyright, the redistribution-rights basis for bundled BoxArt, Manuals, SCREENSHOTS and Voice content, the origin/licence of the WAV Voice samples, and promotional image rights in Docs/SOURCE_PROVENANCE.md and Docs/Media_Distribution_Inventory.md; these are not presented as confirmed violations and the inventory does not clear third-party rights.
+## Project links
+- Project: https://o2em-ng.eu
+- Repository: https://github.com/bengtovepeltz-design/O2EM-NG
+- Original O2EM: http://o2em.sourceforge.net/
+O2EM-NG on GitHub: https://github.com/bengtovepeltz-design/O2EM-NG
+# Appendix A|Keyboard and controller reference
+## Frontend
+TABLE|Action|Keyboard|Controller
+ROW|Move the selection|Up / Down|D-pad up / down or left stick
+ROW|Open / play|Enter|A (South)
+ROW|Back / close|Esc|B (East)
+ROW|Add or remove favorite|F|X (West)
+ROW|Change library view|Page Up / Page Down|LB / RB
+ROW|Previous / next tab|Left / Right or Tab|D-pad left / right
+ROW|Edit game data|E|A on the Edit Game Data tab
+ROW|Import rows 1 to 5|1 to 5 in the Import Center|-
+ROW|Open application user manual|About tab: click Open O2EM-NG User Manual|-
+ROW|Scroll lists|Mouse wheel / scrollbar|Left stick or D-pad
+## In game
+TABLE|Action|Keyboard|Controller
+ROW|Player 1 joystick|Arrow keys or numpad 8/5/4/6|D-pad or left stick
+ROW|Player 1 fire|Right Shift or Right Ctrl|A (South)
+ROW|Player 2 joystick|W / A / S / D|Second controller
+ROW|Player 2 fire|Space|Second controller A
+ROW|Console keypad|Number and letter keys|- (use the keyboard)
+ROW|Reset|F5|B (East)
+ROW|Return to the Library|Esc|Back / View
+ROW|Swap joystick ports|-|Y (North)
+# Appendix B|Folder and file reference
+## Application folders
+TABLE|Interface label|Folder on disk|Used for
+ROW|ROMs|ROMS|Game ROM files.
+ROW|Box Art|BOXART|Cover images and related artwork (bundled plus user files).
+ROW|Screenshots / Media|SCREENSHOTS|Screenshots, GIFs and MP4 clips (bundled plus user files).
+ROW|Manuals|MANUALS|Per-game PDF manuals (bundled plus user files).
+ROW|-|Voice|WAV speech samples for The Voice.
+ROW|BIOS / Firmware|BIOS|Console BIOS files and firmware subfolders.
+ROW|-|BIOS\C7010|c7010_z80.bin.
+ROW|-|BIOS\C7420|c7420_z80.bin (detected only).
+ROW|-|GAMEDATA|o2em-ng.db, catalogue.db, the private mycollection.db, Backups and CSV exports (console_overrides.csv, mycollection.csv).
+ROW|-|Docs|O2EM-NG documentation, O2EM-NG_User_Manual.pdf, media inventory and licence texts.
+## Files
+TABLE|File|Purpose
+ROW|O2EM-NG.exe|The application.
+ROW|o2em-ng.cfg|Window, global region, BIOS, scanline, fullscreen and Voice settings.
+ROW|Docs\O2EM-NG_User_Manual.pdf|This application user manual, opened from the About page.
+ROW|GAMEDATA\o2em-ng.db|The game database, including your metadata, favorites, per-game settings and ratings.
+ROW|GAMEDATA\catalogue.db|System migration catalogue; not your personal database.
+ROW|GAMEDATA\mycollection.db|My Real Collection. Private; never packaged or distributed.
+ROW|GAMEDATA\console_overrides.csv|Exported console-compatibility overrides.
+ROW|GAMEDATA\mycollection.csv|Exported collection list.
+ROW|GAMEDATA\Backups|Automatic database backups.
+# Appendix C|Legal and distribution notes
+O2EM-NG does not include console BIOS files, C7010/C7420 firmware or game ROMs. Users supply their own legally obtained files. The v5.1.0 package rules include the media folders BoxArt/, Manuals/, SCREENSHOTS/ and Voice/, the application manual, the current databases except private GAMEDATA\mycollection.db (and its copies, backups, exports and SQLite sidecars), and the required documentation and licence texts.
+Game titles, cover art, manuals, screenshots, video clips and WAV voice samples remain the property of their respective rights holders. Their presence in a package or personal library does not grant redistribution rights to you or clear the project's own distribution-rights basis. The inventory and the missing-rights-basis record are in Docs/Media_Distribution_Inventory.md; that record does not itself grant or clear rights and must be confirmed by the project owner before public release. Package inclusion is separate from Git tracking.
+The application is provided as is, without warranty. The complete licence terms are in Docs/COPYRIGHTS.txt, Docs/Licenses/ and the other documents shipped with the release. Original O2EM material remains under the Clarified Artistic License; MAME-adapted portions remain under BSD-3-Clause; third-party libraries remain under their respective licences.
+MAME is a registered trademark of Gregory Ember. O2EM-NG does not claim endorsement by MAME, SDL, PDFium, Microsoft or the original O2EM project. Product names are used only to describe compatibility and heritage.
+v5.1.0 is in development and not released at the time of writing; the published release remains v5.0.2.

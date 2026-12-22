@@ -239,3 +239,24 @@ id_rsa*
 *secret*.txt
 *credentials*.txt
 
+# --------------------------------------------------------------------
+# v5.1.0 raw media, module firmware, generated and internal artifacts
+# --------------------------------------------------------------------
+# Raw media folders are shipped in release packages, not source history.
+# Keep the local media files on disk, but do not track them in Git.
+/BoxArt/*
+!/BoxArt/readme.txt
+!/BoxArt/README.txt
+/SCREENSHOTS/
+/Voice/
+/Extras/
+/CARTRIDGES/
+/BIOS/c7010/
+/BIOS/C7420/
+# Local build/workspace output and internal audit/report material
+/$out/
+/Docs/Audit/
+/Docs/Reports/
+# Generated manual DOCX; the approved PDF and manual sources are tracked
+/Docs/manual/O2EM-NG_User_Manual.docx
+

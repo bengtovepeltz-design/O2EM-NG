@@ -34,6 +34,7 @@ const char* BusDeviceName(BusDevice device) {
     case BusDevice::Bus: return "bus";
     case BusDevice::Cpu: return "cpu";
     case BusDevice::Special: return "special";
+    case BusDevice::Voice: return "voice";
     }
     return "?";
 }

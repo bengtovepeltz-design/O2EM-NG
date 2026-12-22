@@ -23,15 +23,16 @@ Project direction and independently developed O2EM-NG work:
 - The MCS48-NG Intel 8048 CPU implementation.
 - The NG machine scheduler, timebase, host boundary and modular machine
   architecture.
-- The NG audio device.
+- The NG audio device and the WAV-based The Voice device.
 - The C7010 Chess Module and NSC800 implementation.
 - The NG cartridge mapper classes and cartridge/bus integration.
-- The Windows frontend, settings, import centre, media viewer and
-  Xbox-compatible controller integration.
+- The Windows frontend, settings, import centre, media viewer, About-page
+  application-manual opening and Xbox-compatible controller integration.
 - The Game Library, catalogue migration, My Real Collection, favorites,
-  personal ratings and play history.
-- Build, packaging, release engineering, testing, documentation and the
-  v5.0.2 licensing and provenance work.
+  personal ratings, play history, per-game Region Override, ROM Edition and
+  compatibility guidance.
+- Build, packaging, release engineering, testing, documentation, the v5.0.2
+  licensing and provenance work and the v5.1.0 release preparation.
 
 Additional O2EM-NG contributors are recorded in the project Git history.
 
@@ -181,10 +182,16 @@ O2EM-NG contains a combination of:
 
 Project documents:
 
-- `Docs/COPYRIGHTS.txt` — Clarified Artistic License and original O2EM notice.
-- `Docs/THIRD_PARTY_NOTICES.md` — third-party notice mapping.
-- `Docs/SOURCE_PROVENANCE.md` — component-level provenance.
-- `Docs/Licenses/` — full licence texts.
+- `Docs/COPYRIGHTS.txt` - Clarified Artistic License and original O2EM notice.
+- `Docs/THIRD_PARTY_NOTICES.md` - third-party notice mapping.
+- `Docs/SOURCE_PROVENANCE.md` - component-level provenance.
+- `Docs/Media_Distribution_Inventory.md` - media and Voice distribution
+  inventory and missing-rights-basis record (does not clear third-party rights).
+- `Docs/Licenses/` - full licence texts.
+
+Package inclusion of game artwork, manuals, screenshots, videos or voice
+samples does not make the project owner of those works or grant redistribution
+rights. See `Docs/Media_Distribution_Inventory.md`.
 
 External links:
 

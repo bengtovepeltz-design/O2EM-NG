@@ -2,7 +2,7 @@
 
 This file is organised so the present state is easy to separate from history:
 
-- **CURRENT STATE** - the present working tree (14 November 2026).
+- **CURRENT STATE** - the present working tree (22 December 2026).
 - **CURRENT KNOWN ISSUES**.
 - **CURRENT DEVELOPMENT**.
 - Historical checkpoints and earlier development, kept for provenance.
@@ -11,36 +11,108 @@ This file is organised so the present state is easy to separate from history:
 The current working tree is authoritative; older sections below use "current"
 as it applied to the version described there.
 
-## CURRENT STATE - 16 November 2026
+## CURRENT STATE - 22 December 2026
 
 | Item | Value |
 |------|-------|
-| Version | v5.0.2 |
+| Version | v5.1.0 |
 | Release name | Beta 5 |
-| Release state | Licensing and attribution update / release candidate |
-| Previous published version | v5.0.1 (Beta 5) |
+| Release state | GitHub release draft (tag `v5.1.0`) / not published |
+| Previous published version | v5.0.2 (Beta 5) |
 | Platform | Windows x64, C/C++, SDL3, Visual Studio 2026 |
 | Author | Bengt-Ove Peltz |
 
-The current working tree is the Beta 5 v5.0.2 Licensing & Attribution Update,
-built on the frozen NG core. The emulation engines are unchanged from v5.0.1:
+The current working tree is Beta 5 v5.1.0, prepared as a GitHub release draft
+under tag `v5.1.0` but **not published** and with no publication date. The
+earlier Debug/Release/ZIP/installer build under
+`D:\Project\O2EM-NG-ReleaseWork\v5.1.0\` is preserved for comparison; its local
+ZIP and installer candidates predate the media-matching correction and are not
+for publication. Corrected Debug x64 and Release x64 builds were verified under
+`D:\Project\O2EM-NG-ReleaseWork\v5.1.0-mediafix\`. The final package built from
+the corrected source in `D:\Project\O2EM-NG-ReleaseWork\v5.1.0-final\` includes
+the owner-approved manual PDF (with the catalogue/red-number explanation and
+Figure 3A), the current media and the approved database seed. The prepared
+GitHub release attachments are `O2EM-NG-Beta-5-v5.1.0-Setup.zip` (containing
+the byte-identical installer), `O2EM-NG-Beta-5-v5.1.0-Setup.exe`,
+`O2EM-NG-Beta-5-v5.1.0-User-Manual.pdf` and
+`O2EM-NG-Beta-5-v5.1.0-SHA256SUMS.txt`; the old portable ZIP is not the
+published delivery. Existing original `x64\Debug`, `x64\Release`, `dist` and
+`Installer\Output` are preserved. The manual-opening button and updated manual
+PDF are owner-tested and approved. Remaining before publication: a run of the
+final production Setup.exe in a fully isolated Windows environment/profile, and
+confirmation and recording of the media/Voice distribution-rights basis. Git
+commits/tag/push prepare the repository source; the release remains a draft,
+no history rewrite/force-push or public release has been performed. The website
+is handled in a later phase.
 
 - **NG machine**: MCS48-NG CPU, unified scheduler/timebase, machine bus,
   G7000/Odyssey² convergence and G7400/Videopac+ EF9340/EF9341/VPP support.
-- **NG audio device** and compatibility/regression improvements.
-- **C7010 Chess as NG special hardware**; the existing NSC800 module is attached
-  to the NG machine instead of falling back to the legacy core.
+  The emulation engines are unchanged from v5.0.2.
+- **NG audio and The Voice**: the NG audio device remains; v5.1.0 includes the
+  existing WAV-based The Voice. WAV samples in `Voice/` are loaded when enabled,
+  with an Enabled checkbox, Voice Volume (0/20/40/60/80/100%) and sample status
+  in Settings. The raspy synthesized character is accepted and is not a release
+  blocker. Native Voice is separate and is not integrated.
+- **C7010 Chess as NG special hardware**: complete and accepted by the project
+  owner; the existing NSC800 module is attached to the NG machine. It is not
+  open release work. Hardware timing is documented as approximate.
+- **v5.1.0 additions**: per-game Region Override (Global/PAL/NTSC launch
+  preference that never changes the global setting; G7400 remains PAL), ROM
+  Edition metadata (Other/Unknown, Videopac Europe, Odyssey² USA, Odyssey
+  Brazil), G7000/G7400/Videopac+ compatibility guidance and BIOS hints, grouped
+  Game Data layout with Database ID, resolved Box Art/full path, mouse-wheel
+  scrolling, Reset Compat and Export Compat (`GAMEDATA/console_overrides.csv`).
+- **Application manual**: the About page has an **Open O2EM-NG User Manual**
+  button that opens the local `Docs/O2EM-NG_User_Manual.pdf` relative to the
+  executable in the Windows default PDF viewer, independent of the working
+  directory; no internet is required. A missing PDF shows a dialog with the
+  expected full path and a reinstall/place hint; a failed viewer launch shows a
+  separate dialog with the path and a PDF-association hint. The game Manual tab
+  remains separate and unchanged. This was verified in an isolated Debug x64
+  build (button visible and clickable, normal opening from another working
+  directory, missing-PDF error, and unchanged selected-game Manual tab still
+  opening its own manual). The button and the updated manual PDF, including
+  the explanation that the official catalogue is shown when `ROMS` is empty
+  with red numbers for missing ROMs and the cropped catalogue-list illustration
+  (Figure 3A), were reviewed and approved by the project owner. The earlier
+  manual PDF remains inside the preserved older Debug/Release/ZIP/installer
+  candidates; the new candidates include the owner-approved manual.
 - **Preserved frontend workflow**: Win95 window chrome, library, database,
-  settings, media import, controller support and the existing input bindings are
-  retained. My Collection is now the user-facing My Real Collection page.
+  settings, media import, controller support and existing input bindings are
+  retained. My Collection is the user-facing My Real Collection page.
 - **Core policy**: Beta 5 Debug and Release both default to NG. `O2EM_CORE=legacy`
   remains an explicit A/B override.
 - **Version identity**: `src/version.h` is the single source for `Beta 5` /
-  `v5.0.2`; Windows numeric metadata is `5.0.2.0`.
+  `v5.1.0`; Windows numeric metadata is `5.1.0.0`.
 - **Safe upgrade**: existing Beta 4 / Beta 5 databases are preserved and
   migrated in place with automatic backups; personal data is preserved. System
-  project pages are compiled into the application and are read-only in the
-  public UI.
+  project pages (`src/frontend/system_project_pages.cpp`) are compiled into the
+  application and are read-only in the public UI.
+- **Media matching correction**: screenshots/videos are matched per game from
+  stable catalogue/filename identity (with `vp_` alias compatibility), not from
+  an empty ROM path or loose prefixes. Games show only their own media whether
+  or not the ROM is installed; unlinked files are ignored, duplicate paths are
+  not repeated, multiple legitimate files for one game are kept, and counters
+  follow the matched lists. The official catalogue remains visible when `ROMS`
+  is empty and red numbers mark games whose ROM is not installed.
+- **v5.1.0 local release candidates**: the package rules include `BoxArt/`,
+  `Manuals/`, `SCREENSHOTS/`, `Voice/`, the application manual PDF, the current
+  databases (except private `mycollection.db` and related copies/backups/
+  exports/sidecars), and required docs/licences/notices/attribution. The
+  verified current `Gamedata/o2em-ng.db` (SHA-256
+  `05C6C4DFE9CB2129B7ECCEAE7A0632DBF24603B6AA540B767AAF4A96CE6B0529`) is the
+  manifest seed and populates both `GAMEDATA/o2em-ng.db` and
+  `GAMEDATA/catalogue.db`; no DB contents or schema were changed. The earlier
+  local ZIP/installer candidates under `ReleaseWork\v5.1.0` predate the media
+  matching correction and are not for publication; the corrected builds are
+  under `ReleaseWork\v5.1.0-mediafix` and the prepared release candidates are
+  under `ReleaseWork\v5.1.0-final\candidates`. Media rights are inventoried in
+  `Docs/Media_Distribution_Inventory.md`; the rights basis must be confirmed
+  before public release. Package inclusion is separate from Git tracking; raw
+  media folders are excluded by `.gitignore`. The owner-supplied AI-generated
+  Christmas release poster is tracked at
+  `Docs\images\o2em-ng-v5.1.0-christmas-poster.png` for the draft release
+  presentation and does not replace credits or rights records.
 
 ### Source provenance summary
 
@@ -49,52 +121,104 @@ O2EM-NG is a mixed-provenance project:
 - **Original O2EM heritage** — `cpu.cpp`, `vmachine.cpp`, legacy display/audio
   files and character tables, under the Clarified Artistic License.
 - **Independent O2EM-NG development** — MCS48-NG CPU, NG scheduler/timebase,
-  machine and cartridge architecture, NG audio device, C7010/NSC800 module,
-  Windows frontend, Game Library, My Real Collection and release tooling.
+  machine and cartridge architecture, NG audio device, WAV-based The Voice
+  device, C7010/NSC800 module, Windows frontend, Game Library, My Real
+  Collection and release tooling.
 - **MAME-adapted portions** — register handling, palette ordering and parts of
   the i8244/i8245 VDC renderer, and the EF9340/EF9341 scanline character
   drawing logic, under the MAME BSD-3-Clause notice.
 - **Third-party libraries** — SDL3, SDL3_image, SDL3_ttf, PDFium and the
   Microsoft Visual C++ runtime under their respective licences.
-- **Open questions** — underlying hardware character-ROM copyright, gameplay
-  screenshot/video rights and Microsoft runtime notice requirements.
+- **Open questions** — underlying hardware character-ROM copyright, media and
+  Voice distribution-rights basis, promotional image rights and Microsoft
+  runtime notice requirements.
 
 The full component register is `Docs/SOURCE_PROVENANCE.md`. Canonical credits
-are `Docs/CREDITS.md`; third-party notices are `Docs/THIRD_PARTY_NOTICES.md`.
+are `Docs/CREDITS.md`; third-party notices are `Docs/THIRD_PARTY_NOTICES.md`;
+media distribution status is `Docs/Media_Distribution_Inventory.md`.
 
 Navigation: Library, Edit Game Data, Import Center, Manual, Settings, About,
-My Real Collection.
+My Real Collection. The About page also opens the application user manual.
 
 ## CURRENT KNOWN ISSUES
 
-Beta 5 release-candidate status:
+Beta 5 v5.1.0 release-draft status:
 
-- Audio is substantially improved but not yet subjectively 100%; further
-  refinement is deferred beyond this checkpoint.
+- Puzzle Piece Panic! does not draw its playfield objects. The cause was not
+  established after stage 3Q; the work is deferred and no fix is scheduled for
+  v5.1.0.
 - Flash Point remains the single G7000 pixel-perfect matrix difference.
-- C7010 uses the existing approximate NSC800 instruction budget; exact hardware
-  timing has not been established.
 - VPP static-character orientation follows the readable legacy/BIOS convention;
   MAME 0.289 currently renders the same static charset mirrored.
-- Real G7400 and analog audio hardware validation remains limited.
-- Beta testing continues for long C7010 games and broad title coverage.
-- The mouse wheel does not scroll inside Edit Game Data; Game Library input is
-  locked while the editor is open, preventing accidental changes to the selected
-  game. This minor limitation is accepted for v5.0.2.
-- The copyright status of original hardware character data, the rights position
-  for gameplay screenshots/videos and the Microsoft Visual C++ runtime notice
-  requirements remain documented open questions, not confirmed violations.
+- G7400 hardware always runs PAL; a per-game NTSC request is shown as a request
+  and does not change G7400 timing.
+- Audio is substantially improved but not yet subjectively perfect. The
+  existing WAV-based The Voice's raspy synthesized character is accepted and is
+  not a release blocker; Native Voice is separate and not integrated.
+- C7010 is complete and accepted by the project owner; its approximate NSC800
+  instruction budget remains a documented technical limit, not open release
+  work.
+- C7420 firmware detection exists in Settings; C7420 emulation is not included.
+- Real G7400 and analog audio hardware validation remains limited; broad title
+  coverage continues as beta testing.
+- Screenshot/video lists are matched per game, but the media inventory is not
+  claimed to be complete or individually verified for every title. The project
+  owner has closed further investigation of potentially missing screenshots;
+  unlinked files are ignored rather than shown for unrelated games.
+- Edit Game Data mouse-wheel scrolling is implemented; caret/text-selection
+  polish remains a minor deferred usability item. Game Library input remains
+  locked while the editor is open.
+- Open documentation/rights questions: underlying hardware character-ROM
+  copyright, the distribution-rights basis for media and Voice files in the
+  v5.1.0 package, promotional image rights, and Microsoft Visual C++ runtime
+  notice requirements. These are documented questions, not confirmed
+  violations. The owner-supplied AI-generated Christmas poster is documented
+  as release presentation graphics only and does not clear game media rights.
+- The approved PDF manual contains generic "portable ZIP package" wording on
+  pages 8, 10, 21 and 31 while the v5.1.0 delivery is `Setup.zip` containing the
+  installer plus the same `Setup.exe` separately and the separate manual PDF.
+  The PDF was not modified; owner direction is required before publication.
 
 ## CURRENT DEVELOPMENT
 
-- **Beta 5 / v5.0.2 is the current licensing and attribution update release
-  candidate**.
+- **Beta 5 / v5.1.0 is prepared as a GitHub release draft under tag `v5.1.0`
+  and is not published.**
 - Beta 5 Debug and Release both default to the NG core. `O2EM_CORE=legacy`
   remains an explicit A/B override.
-- Beta 5 / v5.0.1 is the previous published public release; this update does
-  not change the NG emulation engines, C7010, audio or timing.
-- Remaining work is documentation, packaging, installer verification and
-  manual release acceptance.
+- Beta 5 / v5.0.2 is the current published public release.
+- Corrected Debug x64 and Release x64 test builds were built and verified in
+  `D:\Project\O2EM-NG-ReleaseWork\v5.1.0-mediafix\` on copied data with and
+  without ROMs, including unlinked files and 01/10/plus-name collision checks.
+  The official catalogue stays visible when `ROMS` is empty; red numbers mark
+  missing ROMs, including VP60.
+- The updated manual PDF and manual button were reviewed and approved by the
+  project owner. The final local package, owner-created `Setup.zip` (verified
+  to contain the same Setup.exe as the separate attachment), separate manual
+  PDF and published-attachment checksum file are prepared in
+  `D:\Project\O2EM-NG-ReleaseWork\v5.1.0-final\candidates\`. The production
+  installer was not executed against the host's ordinary v5.0.2 installation or
+  registry; the host-isolation limitation and unique-AppId test-harness
+  verification are recorded in the internal reports.
+- `CHECK UPDATES` in Settings checks the newest publicly published GitHub
+  release via API (drafts are excluded) and offers **VIEW RELEASE** in the
+  browser without automatic download or installation. While v5.1.0 is a draft,
+  update checks continue to see v5.0.2.
+- Remaining before publication: (1) run the final production Setup.exe in a
+  fully isolated Windows environment/profile (the harness is not equivalent),
+  (2) confirm and record the media/Voice redistribution basis (the owner's
+  inclusion decision is not rights clearance), and (3) resolve the approved PDF
+  manual's generic portable-ZIP wording note (pages 8, 10, 21 and 31; PDF
+  unchanged). Publish the draft only after these gates; then show the
+  owner-supplied OUT NOW poster in README and handle the website in the next
+  phase. v5.1.0 has no release date.
+- The current `Gamedata/o2em-ng.db` (SHA-256
+  `05C6C4DFE9CB2129B7ECCEAE7A0632DBF24603B6AA540B767AAF4A96CE6B0529`) was
+  verified and approved as the v5.1.0 seed; copies populate `GAMEDATA/o2em-ng.db`
+  and `GAMEDATA/catalogue.db`. No database contents or schema were changed.
+  `mycollection.db` and related copies/backups/exports/sidecars remain private
+  and excluded.
+- Git commits/tag/push prepare the v5.1.0 source and draft release; no history
+  rewrite, force-push or public release publication was performed.
 
 ---
 

@@ -5,6 +5,7 @@
 #include "src/mcs48/legacy_observation.h"
 #include "src/mcs48/vbl_timing_probe.h"
 #include "src/mcs48/g7400_freeze_trace.h"
+#include "src/core_ng/diag/nightmare_diag.h"
 #include "src/version.h"
 
 #include "src/frontend/frontend_app.h"
@@ -29,6 +30,8 @@ int main(int argc, char* argv[])
     if (mcs48::RunVblTimingProbeIfRequested(vblProbeResult)) return vblProbeResult;
     int videoProbeResult = 0;
     if (mcs48::RunVideoProbeIfRequested(videoProbeResult)) return videoProbeResult;
+    int ngDiagResult = 0;
+    if (o2em::ng::RunNgNightmareDiagIfRequested(ngDiagResult)) return ngDiagResult;
     int freezeSelfTestResult = 0;
     if (mcs48::RunFreezeTraceSelfTestIfRequested(freezeSelfTestResult)) return freezeSelfTestResult;
     (void)argc;

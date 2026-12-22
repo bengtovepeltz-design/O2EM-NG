@@ -59,6 +59,36 @@ namespace
     }
 
 
+    // Optional compatibility overrides. Unknown/invalid values keep the
+    // resolver's verified catalogue default (-1 = not specified).
+    int ParseCompatibilityFlag(const std::string& rawValue)
+    {
+        const std::string value = ToLower(Trim(rawValue));
+        if (value == "1" || value == "yes" || value == "true" ||
+            value == "compatible" || value == "ok")
+        {
+            return 1;
+        }
+        if (value == "0" || value == "no" || value == "false" ||
+            value == "incompatible")
+        {
+            return 0;
+        }
+        return -1;
+    }
+
+    int ParsePreferredConsole(const std::string& rawValue)
+    {
+        const std::string value = ToLower(Trim(rawValue));
+        if (value == "g7000" || value == "7000" || value == "1")
+            return 1;
+        if (value == "g7400" || value == "7400" || value == "2")
+            return 2;
+        if (value == "none" || value == "auto" || value == "0")
+            return 0;
+        return -1;
+    }
+
     std::string DecodeEscapes(const std::string& value)
     {
         std::string result;
@@ -119,7 +149,45 @@ namespace
         else if (key == "voice_module" || key == "voice")
             game.voiceModule = value;
         else if (key == "videopac_plus" || key == "plus")
+        {
             game.videopacPlus = value;
+            const std::string lowerValue = ToLower(value);
+            if (lowerValue == "yes" || lowerValue == "1" || lowerValue == "true")
+                game.videopacPlusState = 1;
+            else if (lowerValue == "no" || lowerValue == "0" || lowerValue == "false")
+                game.videopacPlusState = 0;
+            else
+                game.videopacPlusState = -1;
+        }
+        else if (key == "compatible_g7000")
+            game.compatibleG7000 = ParseCompatibilityFlag(value);
+        else if (key == "compatible_g7400")
+            game.compatibleG7400 = ParseCompatibilityFlag(value);
+        else if (key == "enhanced_plus_graphics" || key == "plus_graphics")
+            game.enhancedPlusGraphics = ParseCompatibilityFlag(value);
+        else if (key == "rom_edition" || key == "release_region" ||
+                 key == "edition")
+        {
+            const std::string lowerValue = ToLower(value);
+            if (lowerValue.find("videopac") != std::string::npos ||
+                lowerValue == "eu" || lowerValue.find("europe") != std::string::npos)
+                game.romEdition = 1;
+            else if (lowerValue.find("brazil") != std::string::npos ||
+                     lowerValue == "br")
+                game.romEdition = 3;
+            else if (lowerValue.find("odyssey") != std::string::npos ||
+                     lowerValue == "us" || lowerValue.find("usa") != std::string::npos)
+                game.romEdition = 2;
+            else if (lowerValue == "other" || lowerValue == "unknown" ||
+                     lowerValue.find("other") != std::string::npos)
+                game.romEdition = 0;
+            else
+                game.romEdition = -1;
+        }
+        else if (key == "preferred_console")
+            game.preferredConsole = ParsePreferredConsole(value);
+        else if (key == "graphics_note")
+            game.graphicsNote = value;
         else if (key == "rating")
             game.rating = value;
         else if (key == "short_description")

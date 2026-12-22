@@ -123,12 +123,167 @@ namespace
         return keys;
     }
 
+    // Stable identity keys for per-game screenshots. This mirrors the Import
+    // Center's MediaKeyFor() priority: an explicit catalogue ID wins (so 11 and
+    // 11+ stay distinct), otherwise the two-digit number, otherwise the ROM or
+    // filename stem. History/tool versions that add or omit a "vp_" prefix are
+    // accepted as aliases; the filename stem is used when the ROM file is not
+    // installed, so an empty romPath never widens the match.
+    std::vector<std::string> ScreenshotKeys(const GameInfo& game)
+    {
+        std::vector<std::string> keys;
+        auto add = [&](const std::string& value)
+        {
+            if (value.empty()) return;
+            const std::string lower = ToLower(value);
+            for (const std::string& existing : keys)
+                if (ToLower(existing) == lower) return;
+            keys.push_back(value);
+        };
+        auto addWithVpAlias = [&](const std::string& value)
+        {
+            if (value.empty()) return;
+            add(value);
+            const std::string lower = ToLower(value);
+            if (lower.rfind("vp_", 0) == 0 && value.size() > 3)
+                add(value.substr(3));
+            else
+                add("vp_" + value);
+        };
+
+        if (!game.catalogId.empty())
+        {
+            addWithVpAlias(game.catalogId);
+        }
+        else
+        {
+            const std::string number = TwoDigitNumber(game.videopacNumber);
+            if (!number.empty()) addWithVpAlias(number);
+        }
+        if (!game.romPath.empty() && !game.romPath.stem().empty())
+            addWithVpAlias(game.romPath.stem().string());
+        if (!game.filename.empty())
+        {
+            const std::string stem = Path(game.filename).stem().string();
+            if (!stem.empty()) addWithVpAlias(stem);
+        }
+        return keys;
+    }
+
+    bool StartsWith(const std::string& value, const std::string& prefix)
+    {
+        return value.size() >= prefix.size() &&
+            value.compare(0, prefix.size(), prefix) == 0;
+    }
+
     bool IsPlusVariant(const GameInfo& game)
     {
         const std::string stem = ToLower(game.romPath.stem().string());
         return stem.find("pl") != std::string::npos ||
                stem.find("_12") != std::string::npos ||
                stem.find("_16") != std::string::npos;
+    }
+
+    struct BoxArtAlias
+    {
+        const char* romFilename;
+        const char* imageFilename;
+    };
+
+    // Explicit fallbacks for regional covers that cannot be derived from the
+    // catalogue ID or ROM stem. They are only consulted when the normal
+    // lookup returns nothing, so an existing user cover is never replaced.
+    constexpr BoxArtAlias BoxArtAliases[] =
+    {
+        { "br_55.bin", "55_brazil_plastic_front.jpg" },
+        { "br_58.bin", "58_brazil_plastic_front.jpg" },
+        { "br_frogger.bin", "frogger_brazil_front.jpg" },
+        { "br_popeye.bin", "popeye_brazil_front.jpg" },
+        { "br_super-cobra.bin", "supercobra_brazil_front.jpg" },
+        { "pr_mission-impossible.bin", "mission_impossible_plastic_brazil_front.jpg" },
+        { "csv1.bin", "csv1_cover.jpg" },
+        { "o2_06.bin", "Computer Intro (1980)(Philips)(US)_plastic_front.png" },
+        { "o2_19.bin", "out_of_this_world_front.jpg" },
+        { "o2_39.bin", "nimble_numbers_ned_front.jpg" },
+        { "o2_40.bin", "typetell_front.jpg" },
+        { "vp_a.bin", "Newscaster (1980)(Philips)(EU)_plastic_front.png" },
+        { "o2_07.bin", "02_us_cardboard_front.jpg" },
+        { "o2_10.bin", "10_us_cardboard_front.jpg" },
+        { "o2_11.bin", "11_us_cardboard_front.jpg" },
+        { "o2_14.bin", "18_us_cardboard_front.jpg" },
+        { "o2_16.bin", "14_us_cardboard_front.jpg" },
+        { "o2_21.bin", "15_us_cardboard_front.jpg" },
+        { "o2_30.bin", "34_us_cardboard_front2.jpg" },
+        { "o2_33.bin", "a_us_cardboard_front.jpg" },
+        { "o2_35.bin", "38_us_cardboard_front.jpg" },
+        { "o2_41.bin", "20_us_cardboard_front.jpg" },
+        { "o2_43.bin", "43_us_cardboard_front.jpg" },
+        { "o2_45.bin", "51_us_cardboard_front.jpg" },
+        { "o2_46.bin", "49_us_cardboard_front.jpg" },
+        { "Nightmare (Europe).bin", "53+_plastic_front.jpg" }
+    };
+
+    Path FindExplicitBoxArtAlias(const Path& folder, const GameInfo& game)
+    {
+        if (!IsDirectory(folder) || game.filename.empty())
+            return {};
+
+        const std::string filename = ToLower(game.filename);
+        for (const BoxArtAlias& alias : BoxArtAliases)
+        {
+            if (filename != ToLower(alias.romFilename))
+                continue;
+
+            const Path candidate = folder / alias.imageFilename;
+            if (IsRegularFile(candidate))
+                return candidate;
+            break;
+        }
+
+        return {};
+    }
+
+    // Correct the Videopac+ naming convention ("52plus_plastic_front", not
+    // "52+plus_plastic_front"). Used only as a last resort, so existing
+    // NN+_... and base covers stay untouched.
+    Path FindPlusBoxArtFallback(const Path& folder, const GameInfo& game)
+    {
+        if (!IsDirectory(folder))
+            return {};
+
+        const bool plusVariant = IsPlusVariant(game) ||
+            (!game.catalogId.empty() && game.catalogId.back() == '+');
+        if (!plusVariant)
+            return {};
+
+        const std::vector<std::string> keys = MediaKeys(game);
+        if (keys.empty())
+            return {};
+
+        std::string number = keys.front();
+        if (!number.empty() && number.back() == '+')
+            number.pop_back();
+
+        const char* plusSuffixes[] =
+        {
+            "plus_plastic_front",
+            "plus_plastic_cover",
+            "plus_cardboard_front",
+            "plus_jopac_plastic_front"
+        };
+
+        std::vector<Path> candidates;
+        for (const char* suffix : plusSuffixes)
+        {
+            AddCandidates(
+                candidates,
+                folder,
+                number + suffix,
+                ImageExtensions,
+                std::size(ImageExtensions));
+        }
+
+        return FindFirstExisting(candidates);
     }
 
     void AddOfficialBoxCandidates(
@@ -288,9 +443,20 @@ namespace
         if (!IsDirectory(folder))
             return screenshots;
 
-        const std::string stem = ToLower(game.romPath.stem().string());
-        const std::vector<std::string> keys = MediaKeys(game);
-        const Path gameFolder = folder / game.romPath.stem();
+        const std::vector<std::string> keys = ScreenshotKeys(game);
+        const std::string romStem = !game.romPath.empty()
+            ? game.romPath.stem().string()
+            : std::string();
+        const std::string filenameStem = !game.filename.empty()
+            ? Path(game.filename).stem().string()
+            : std::string();
+        // Use the installed ROM stem when available and the catalogue filename
+        // stem when the ROM is missing. Never pass an empty stem to folder /
+        // stem(): on Windows that resolves to the SCREENSHOTS folder itself.
+        const std::string folderStem = !romStem.empty() ? romStem : filenameStem;
+        const bool safeFolderStem = !folderStem.empty() &&
+            folderStem != "." && folderStem != ".." &&
+            folderStem.find_first_of("/\\") == std::string::npos;
 
         auto collectDirectory = [&](const Path& directory)
         {
@@ -311,38 +477,41 @@ namespace
             }
         };
 
-        collectDirectory(gameFolder);
+        if (safeFolderStem)
+            collectDirectory(folder / folderStem);
 
-        std::error_code error;
-        for (std::filesystem::directory_iterator iterator(folder, error), end;
-             !error && iterator != end;
-             iterator.increment(error))
+        if (!keys.empty())
         {
-            const Path path = iterator->path();
-            if (!IsRegularFile(path) ||
-                !HasExtension(path, ScreenshotExtensions, std::size(ScreenshotExtensions)))
+            std::error_code error;
+            for (std::filesystem::directory_iterator iterator(folder, error), end;
+                 !error && iterator != end;
+                 iterator.increment(error))
             {
-                continue;
-            }
-
-            const std::string candidateStem = ToLower(path.stem().string());
-            const bool matchesRom =
-                !stem.empty() && candidateStem.rfind(stem, 0) == 0;
-            bool matchesKey = false;
-            for (const std::string& keyValue : keys)
-            {
-                const std::string key = ToLower(keyValue);
-                if (!key.empty() &&
-                    (candidateStem.rfind(key, 0) == 0 ||
-                     candidateStem.rfind("vp_" + key, 0) == 0))
+                const Path path = iterator->path();
+                if (!IsRegularFile(path) ||
+                    !HasExtension(path, ScreenshotExtensions, std::size(ScreenshotExtensions)))
                 {
-                    matchesKey = true;
-                    break;
+                    continue;
                 }
-            }
 
-            if (matchesRom || matchesKey)
-                screenshots.push_back(path);
+                const std::string candidateStem = ToLower(path.stem().string());
+                bool matchesKey = false;
+                for (const std::string& keyValue : keys)
+                {
+                    const std::string key = ToLower(keyValue);
+                    if (key.empty()) continue;
+                    const std::string prefix = key + "_screenshot";
+                    if (StartsWith(candidateStem, prefix + "_") ||
+                        candidateStem == prefix)
+                    {
+                        matchesKey = true;
+                        break;
+                    }
+                }
+
+                if (matchesKey)
+                    screenshots.push_back(path);
+            }
         }
 
         std::sort(screenshots.begin(), screenshots.end());
@@ -373,7 +542,13 @@ const std::filesystem::path& AssetManager::BasePath() const noexcept
 
 std::filesystem::path AssetManager::FindBoxArt(const GameInfo& game) const
 {
-    return FindImage(basePath_ / "BOXART", game, true);
+    const Path folder = basePath_ / "BOXART";
+    Path path = FindImage(folder, game, true);
+    if (path.empty())
+        path = FindExplicitBoxArtAlias(folder, game);
+    if (path.empty())
+        path = FindPlusBoxArtFallback(folder, game);
+    return path;
 }
 
 std::filesystem::path AssetManager::FindCartridge(const GameInfo& game) const
@@ -398,7 +573,8 @@ void AssetManager::Populate(GameInfo& game) const
 {
     game.boxArt = FindBoxArt(game);
     game.cartridge = FindCartridge(game);
-    game.manual = FindManual(game);
+    if (game.manual.empty() || !IsRegularFile(game.manual))
+        game.manual = FindManual(game);
     game.screenshots = FindScreenshots(basePath_ / "SCREENSHOTS", game);
 }
 

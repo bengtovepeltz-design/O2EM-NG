@@ -8,6 +8,7 @@
 
 #include "cpu/mcs48_ng.h"
 #include "audio/audio_device.h"
+#include "audio/voice_device.h"
 #include "video/vpp.h"
 
 namespace o2em::ng {
@@ -50,6 +51,83 @@ ControllerState ControllerFromBits(std::uint8_t bits) {
     c.fire = (bits & 0x10) != 0;
     return c;
 }
+
+// Diagnostic-only PCM capture, enabled with O2EM_AUDIO_CAPTURE=<prefix>.
+// Writes raw interleaved mono int16 at 48 kHz: <prefix>-game.raw,
+// <prefix>-voice.raw and <prefix>-mixed.raw. No machine behaviour depends on
+// this class, and it is completely inactive unless the environment variable is
+// set.
+class AudioFrameCapture {
+public:
+    void Inputs(const std::vector<std::int16_t>& game,
+                const std::vector<std::int16_t>& voice, std::size_t count) {
+        if (!Init() || written_ >= kMaxSamples) return;
+        Write(game_file_, game, count);
+        Write(voice_file_, voice, count);
+        written_ += count;
+        if (written_ >= kMaxSamples) Close();
+    }
+
+    void Mixed(const std::vector<std::int16_t>& mixed, std::size_t count) {
+        if (!Init() || written_ >= kMaxSamples) return;
+        Write(mixed_file_, mixed, count);
+    }
+
+private:
+    static constexpr std::size_t kMaxSamples = 48000 * 60;
+
+    bool Init() {
+        if (initialized_) return enabled_;
+        initialized_ = true;
+        const char* prefix = std::getenv("O2EM_AUDIO_CAPTURE");
+        if (!prefix || !*prefix) return false;
+        const std::string base(prefix);
+        game_file_ = Open(base + "-game.raw");
+        voice_file_ = Open(base + "-voice.raw");
+        mixed_file_ = Open(base + "-mixed.raw");
+        enabled_ = game_file_ && voice_file_ && mixed_file_;
+        if (!enabled_) Close();
+        if (enabled_) {
+            std::printf("AUDIO CAPTURE: %s-{game,voice,mixed}.raw\n", base.c_str());
+            std::fflush(stdout);
+        }
+        return enabled_;
+    }
+
+    static std::FILE* Open(const std::string& path) {
+        return std::fopen(path.c_str(), "wb");
+    }
+
+    static void Write(std::FILE* file, const std::vector<std::int16_t>& data,
+                      std::size_t count) {
+        if (!file) return;
+        const std::size_t have = (std::min)(data.size(), count);
+        if (have) std::fwrite(data.data(), sizeof(std::int16_t), have, file);
+        static const std::int16_t silence[1024]{};
+        std::size_t remaining = count - have;
+        while (remaining) {
+            const std::size_t chunk = (std::min)(remaining, std::size_t{1024});
+            std::fwrite(silence, sizeof(std::int16_t), chunk, file);
+            remaining -= chunk;
+        }
+        std::fflush(file);
+    }
+
+    void Close() {
+        if (game_file_) std::fclose(game_file_);
+        if (voice_file_) std::fclose(voice_file_);
+        if (mixed_file_) std::fclose(mixed_file_);
+        game_file_ = voice_file_ = mixed_file_ = nullptr;
+        enabled_ = false;
+    }
+
+    bool initialized_ = false;
+    bool enabled_ = false;
+    std::size_t written_ = 0;
+    std::FILE* game_file_ = nullptr;
+    std::FILE* voice_file_ = nullptr;
+    std::FILE* mixed_file_ = nullptr;
+};
 
 class NgMachine final : public Machine {
 public:
@@ -152,6 +230,17 @@ public:
         vdc_.Configure(profile_);
         audio_.Configure(profile_, 48000);
         vdc_.AttachAudio(&audio_);
+
+        // The Voice is an optional device. Missing samples are normal and
+        // leave the machine fully functional without speech.
+        voice_.Configure(profile_, 48000);
+        if (config_.voice_enabled && !voice_.SamplesLoaded() &&
+            !config_.voice_path.empty()) {
+            voice_.LoadSamples(config_.voice_path, 48000);
+        }
+        voice_.SetVolume(config_.voice_volume);
+        voice_.SetEnabled(config_.voice_enabled && voice_.LoadedSamples() > 0);
+        voice_.PowerOn(0);
         if (config_.vpp_enabled) {
             vpp_.Configure(profile_);
             vpp_.SetBPin(cart_.info.b_pin);
@@ -163,6 +252,7 @@ public:
         bus_.Configure(profile_, &bios_, &cart_, mapper_.get(), &vdc_,
                        config_.vpp_enabled ? &vpp_ : nullptr, &input_, &trace_,
                        special_.get());
+        bus_.SetVoiceDevice(voice_.Enabled() ? &voice_ : nullptr);
         bus_.PowerOn();
         if (special_) special_->PowerOn();
         cpu_.PowerOn();
@@ -212,6 +302,7 @@ public:
         vdc_.Reset();
         vdc_.SetTick(now_);
         audio_.Reset(now_);
+        voice_.Reset(now_);
         if (config_.vpp_enabled) {
             vpp_.Reset();
             vpp_.SetBPin(cart_.info.b_pin);
@@ -248,12 +339,31 @@ public:
         RunUntil(target);
         vdc_.AdvanceTo(now_);
         audio_.AdvanceTo(now_);
+        voice_.AdvanceTo(now_);
         if (special_) special_->FrameTick();
         ++frame_count_;
         if (host_) {
             host_->PresentFrame(vdc_.Framebuffer());
             audio_frame_.clear();
             audio_.Drain(audio_frame_);
+            voice_frame_.clear();
+            voice_.Drain(voice_frame_);
+            const std::size_t frame_samples =
+                (std::max)(audio_frame_.size(), voice_frame_.size());
+            if (frame_samples)
+                audio_capture_.Inputs(audio_frame_, voice_frame_, frame_samples);
+            if (!voice_frame_.empty()) {
+                audio_frame_.resize(frame_samples, 0);
+                for (std::size_t i = 0; i < voice_frame_.size(); ++i) {
+                    const std::int32_t mixed =
+                        static_cast<std::int32_t>(audio_frame_[i]) +
+                        static_cast<std::int32_t>(voice_frame_[i]);
+                    audio_frame_[i] = static_cast<std::int16_t>(
+                        (std::clamp)(mixed, -32768, 32767));
+                }
+            }
+            if (frame_samples)
+                audio_capture_.Mixed(audio_frame_, frame_samples);
             if (!audio_frame_.empty())
                 host_->PushAudio(audio_frame_.data(), audio_frame_.size());
             host_->OnFrameComplete(frame_count_);
@@ -477,6 +587,10 @@ public:
         vdc_.SetTick(now_);
         bus_.SetAccessContext(now_, cpu_.State().pc);
         SyncCpuInputs();
+        // Voice state is intentionally not part of snapshot version 4. A
+        // restored snapshot resumes silently instead of risking an incompatible
+        // state migration.
+        voice_.Reset(now_);
         return true;
     }
 
@@ -503,6 +617,7 @@ private:
     StepResult StepOne() {
         scheduler_.SetNow(now_);
         scheduler_.RunDue();
+        voice_.AdvanceTo(now_);
         SyncCpuInputs();
         bus_.SetAccessContext(now_, cpu_.State().pc);
         const StepResult result = cpu_.Step();
@@ -570,7 +685,10 @@ private:
     o2em::ng::Vdc vdc_{};
     o2em::ng::Vpp vpp_{};
     o2em::ng::AudioDevice audio_{};
+    o2em::ng::VoiceDevice voice_{};
     std::vector<std::int16_t> audio_frame_{};
+    std::vector<std::int16_t> voice_frame_{};
+    AudioFrameCapture audio_capture_{};
     Cartridge cart_{};
     std::vector<std::uint8_t> bios_;
     std::string bios_name_;

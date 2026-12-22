@@ -39,6 +39,7 @@
 namespace o2em::ng {
 
 class Vpp;
+class VoiceDevice;
 
 class MachineBus final : public Mcs48Bus {
 public:
@@ -48,6 +49,7 @@ public:
                    Cartridge* cartridge, Mapper* mapper, Vdc* vdc, Vpp* vpp,
                    MachineInput* input, BusTrace* trace,
                    SpecialHardware* special = nullptr);
+    void SetVoiceDevice(VoiceDevice* voice) { voice_ = voice; }
 
     void PowerOn();
     void Reset();
@@ -59,6 +61,8 @@ public:
         if (vdc_) vdc_->SetTick(tick);
     }
     Tick AccessTick() const { return tick_; }
+    std::int64_t TraceTick() const override { return tick_; }
+    std::uint8_t TraceP1() const override { return p1_; }
 
     // Mcs48Bus implementation.
     std::uint8_t ProgramRead(std::uint16_t address) override;
@@ -85,6 +89,8 @@ public:
 
     const std::uint8_t* ExternalRam() const { return external_ram_; }
     std::uint8_t* MutableExternalRam() { return external_ram_; }
+    // Diagnostic-only: current access tick for CPU-side trace lines.
+    Tick CurrentTick() const { return tick_; }
     std::uint8_t P1() const { return p1_; }
     std::uint8_t P2() const { return p2_; }
     std::uint8_t BusOut() const { return bus_out_; }
@@ -115,6 +121,7 @@ private:
     MachineInput* input_ = nullptr;
     BusTrace* trace_ = nullptr;
     SpecialHardware* special_ = nullptr;
+    VoiceDevice* voice_ = nullptr;
 
     Tick tick_ = 0;
     std::uint16_t pc_ = 0;

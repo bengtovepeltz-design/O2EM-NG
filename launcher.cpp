@@ -2,6 +2,7 @@
 
 #include "emulator_core.h"
 #include "src/library/game_info.h"
+#include "src/library/region_override.h"
 #include <cstdio>
 
 namespace
@@ -39,13 +40,24 @@ bool LaunchRom(
     const GameInfo& game,
     RegionMode regionMode,
     const std::string& biosFile,
-    bool scanlines)
+    bool scanlines,
+    bool voiceEnabled,
+    int voiceVolume)
 {
     const std::string romPath = game.romPath.string();
-    const RegionMode effectiveRegion = ResolveAutoRegion(game, regionMode);
+    const RegionMode requestedRegion = ResolveGameRegion(game, regionMode);
+    const RegionMode effectiveRegion = ResolveAutoRegion(game, requestedRegion);
 
 #if defined(_DEBUG)
-    if (effectiveRegion != regionMode)
+    if (game.regionOverride != 0)
+    {
+        std::printf("O2EM-NG: region override %s requested for %s (global %s)\n",
+            RegionOverrideLabel(game.regionOverride),
+            game.filename.c_str(),
+            RegionModeToString(regionMode).c_str());
+        std::fflush(stdout);
+    }
+    if (effectiveRegion != requestedRegion)
     {
         std::printf("O2EM-NG: AUTO region resolved to %s for %s\n",
             effectiveRegion == RegionMode::PAL ? "PAL" : "NTSC",
@@ -58,5 +70,7 @@ bool LaunchRom(
         romPath,
         effectiveRegion,
         biosFile,
-        scanlines);
+        scanlines,
+        voiceEnabled,
+        voiceVolume);
 }

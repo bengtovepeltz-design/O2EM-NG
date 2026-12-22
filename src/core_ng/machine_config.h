@@ -19,6 +19,11 @@ struct MachineConfig {
     bool vpp_enabled = false; // G7400 / Videopac+ EF934x + composition
     bool g7400 = false;       // select the G7400 machine profile
 
+    // The Voice WAV device. voice_path normally points at <exe>/Voice.
+    bool voice_enabled = false;
+    std::string voice_path;
+    int voice_volume = 100;
+
     // Deterministic test-rig profile. Production code uses Region. Tests use
     // this to exercise IRQ/T1 scheduling without waiting a full console frame.
     bool use_custom_profile = false;

@@ -159,6 +159,11 @@ Original O2EM project: http://o2em.sourceforge.net/
 - It does not claim that O2EM-NG is endorsed by MAME, SDL, PDFium, Microsoft or
   the original O2EM project.
 - It does not resolve the underlying copyright status of original hardware ROM
-  data or the rights position for promotional gameplay images on the website.
-  Those open questions are recorded in `Docs/SOURCE_PROVENANCE.md`. Release
-  packages do not bundle gameplay screenshots or videos.
+  data or the distribution-rights position for media and Voice files. Those
+  open questions are recorded in `Docs/SOURCE_PROVENANCE.md` and
+  `Docs/Media_Distribution_Inventory.md`. Historical v5.0.2 packages did not
+  bundle gameplay screenshots or videos; the v5.1.0 package rules include
+  `BoxArt/`, `Manuals/`, `SCREENSHOTS/` and `Voice/` subject to that rights
+  inventory. This notice file does not grant or clear rights in game artwork,
+  manuals, screenshots, videos or voice samples, which remain subject to their
+  respective rights holders.

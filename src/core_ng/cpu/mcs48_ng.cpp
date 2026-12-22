@@ -8,6 +8,8 @@
 
 #include "mcs48_ng.h"
 
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <type_traits>
 #include <utility>
@@ -15,6 +17,15 @@
 namespace o2em::ng {
 
 namespace {
+
+bool T0TraceEnabled() {
+    static int enabled = -1;
+    if (enabled < 0) {
+        const char* value = std::getenv("O2EM_T0_TRACE");
+        enabled = (value && *value && *value != '0') ? 1 : 0;
+    }
+    return enabled != 0;
+}
 
 constexpr std::uint8_t C_FLAG = 0x80;
 constexpr std::uint8_t A_FLAG = 0x40;
@@ -508,6 +519,33 @@ StepResult Mcs48Cpu::Step() {
 
     state_.last_pc = state_.pc;
     const std::uint8_t opcode = Fetch();
+    if ((opcode == 0x26 || opcode == 0x36) && T0TraceEnabled()) {
+        static long long records = 0;
+        static std::int64_t last_tick = -1;
+        static int last_t0 = -1;
+        static int last_taken = -1;
+        static std::int64_t from_tick = -1;
+        if (from_tick < 0) {
+            const char* from = std::getenv("O2EM_T0_TRACE_FROM");
+            from_tick = from ? std::strtoll(from, nullptr, 0) : 0;
+        }
+        const std::int64_t tick = bus_.TraceTick();
+        const bool taken = opcode == 0x36 ? state_.t0 : !state_.t0;
+        const int t0 = state_.t0 ? 1 : 0;
+        const bool changed = (t0 != last_t0) || ((taken ? 1 : 0) != last_taken);
+        if (tick >= from_tick && records < 20000 &&
+            (changed || last_tick < 0 || tick - last_tick >= 2000)) {
+            std::printf("T0RD tick=%lld pc=%03X op=%s t0=%d taken=%d p1=%02X\n",
+                        static_cast<long long>(tick), state_.last_pc,
+                        opcode == 0x36 ? "JT0" : "JNT0", t0, taken ? 1 : 0,
+                        bus_.TraceP1());
+            std::fflush(stdout);
+            ++records;
+        }
+        last_tick = tick;
+        last_t0 = t0;
+        last_taken = taken ? 1 : 0;
+    }
     const std::uint32_t cycles = Execute(opcode);
     Burn(cycles);
     result.cycles += cycles;

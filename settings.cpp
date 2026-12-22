@@ -112,6 +112,22 @@ O2EMSettings LoadSettings(const std::string& filename)
         {
             settings.scanlines = ParseBool(value, settings.scanlines);
         }
+        else if (key == "voice_enabled")
+        {
+            settings.voice_enabled = ParseBool(value, settings.voice_enabled);
+        }
+        else if (key == "voice_volume")
+        {
+            try
+            {
+                const int volume = std::stoi(value);
+                settings.voice_volume = (std::clamp)(volume, 0, 100);
+            }
+            catch (...)
+            {
+                // Keep the previous/default value on malformed input.
+            }
+        }
     }
 
     return settings;
@@ -131,4 +147,6 @@ void SaveSettings(const std::string& filename, const O2EMSettings& settings)
     file << "region_mode = " << RegionModeToString(settings.region_mode) << "\n";
     file << "bios_file = " << settings.bios_file << "\n";
     file << "scanlines = " << (settings.scanlines ? "true" : "false") << "\n";
+    file << "voice_enabled = " << (settings.voice_enabled ? "true" : "false") << "\n";
+    file << "voice_volume = " << (std::clamp)(settings.voice_volume, 0, 100) << "\n";
 }

@@ -44,6 +44,26 @@ struct GameIdentity
     std::string romFilename;
 };
 
+// Which metadata columns the editor actually changed. Untouched columns must
+// keep their stored value so opening/saving the editor never creates a new
+// override by itself. ROM Edition is a separate user catalogue field, not a
+// console-compatibility rule.
+struct ConsoleMetadataWrite
+{
+    bool writeVideopacPlus = false;
+    int videopacPlus = -1;
+    bool writeG7000 = false;
+    int g7000 = -1;
+    bool writeG7400 = false;
+    int g7400 = -1;
+    bool writePlusGraphics = false;
+    int plusGraphics = -1;
+    bool writeRomEdition = false;
+    int romEdition = -1;
+    bool writeRegionOverride = false;
+    int regionOverride = 0;
+};
+
 class GameDatabase
 {
 public:
@@ -59,7 +79,16 @@ public:
 
     // Saves user-owned metadata fields. These columns are deliberately kept
     // separate from imported data so Gamelist refreshes never overwrite edits.
-    bool SaveUserMetadata(const GameInfo& game) const;
+    // consoleWrite controls the four console-compatibility columns plus the
+    // ROM-edition override: a column is only updated when the user actually
+    // changed that field.
+    bool SaveUserMetadata(const GameInfo& game,
+        const ConsoleMetadataWrite& consoleWrite) const;
+    // Read-only export of every saved console-compatibility override, keyed by
+    // the stable rom_filename. Used to carry verified corrections into the
+    // catalogue shipped with a later release.
+    std::size_t ExportConsoleMetadataOverrides(
+        const std::filesystem::path& outputPath) const;
     bool RenameRomFilename(const std::string& oldFilename, const std::string& newFilename) const;
     bool ClearUserMetadata(const std::string& romFilename) const;
     bool DeleteGameRecord(const std::string& romFilename) const;

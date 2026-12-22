@@ -45,7 +45,7 @@ if ([string]::IsNullOrWhiteSpace($manifest.seedSha256)) { throw 'Manifest seedSh
 $seedSourceHash = Get-Sha256 $seedSource
 $seedPackagedHash = Get-Sha256 $seedDestination
 $cataloguePackagedHash = Get-Sha256 $catalogueDestination
-if ($seedSourceHash -ne $manifest.seedSha256) { throw "Approved seed hash mismatch: $seedSourceHash" }
+if ($seedSourceHash -ne $manifest.seedSha256) { throw "Approved seed hash mismatch: $seedSourceHash (owner must approve/reconcile the v5.1.0 seed before packaging)" }
 if ($seedPackagedHash -ne $manifest.seedSha256) { throw "Packaged seed hash mismatch: $seedPackagedHash" }
 if ($cataloguePackagedHash -ne $manifest.seedSha256) { throw "Packaged catalogue hash mismatch: $cataloguePackagedHash" }
 Write-Host "Packaged seed and migration catalogue verified: $seedPackagedHash"
@@ -63,6 +63,16 @@ foreach ($folder in $manifest.contentFolders) {
         Include-File $_.FullName (Join-Path $folder.destination $relative)
     }
 }
+$forbiddenPrivate = @(Get-ChildItem -LiteralPath $stage -Recurse -File | Where-Object {
+    $_.Name -match '(?i)^mycollection\.(db|csv)' -or
+    $_.Name -match '(?i)^o2em-ng\.db\.backup-' -or
+    $_.Name -match '(?i)^o2em-ng\.runtime-backup-' -or
+    $_.Name -match '(?i)\.db-(wal|shm|journal)$'
+})
+if ($forbiddenPrivate.Count -gt 0) {
+    throw ("Private collection or excluded database file staged: " + (($forbiddenPrivate | ForEach-Object { $_.FullName.Substring($stage.Length + 1) }) -join ', '))
+}
+
 if (-not (Test-Path -LiteralPath (Join-Path $RedistDir 'x64'))) {
     $versions = @(Get-ChildItem -LiteralPath $RedistDir -Directory | Where-Object { $_.Name -match '^\d+\.\d+\.\d+$' } | Sort-Object { [version]$_.Name } -Descending)
     if (!$versions.Count) { throw "No C redistributable found in $RedistDir" }

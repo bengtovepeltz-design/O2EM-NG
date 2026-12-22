@@ -18,13 +18,111 @@
 #include "vpp.h"
 
 #include <algorithm>
+#include <cstdarg>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#include <string>
+#include <vector>
 
 #include "ef9340_charset.h"
 
 namespace o2em::ng {
 
 namespace {
+    // ---------------------------------------------------------------------
+    // Diagnostic instrumentation (VP53 Nightmare investigation).
+    // Opt-in via O2EM_VPP_DIAG=<log path>. Read-only: it never changes any
+    // rendering decision, state or timing; it only observes values that are
+    // already computed.
+    // Optional: O2EM_VPP_DIAG_FROM / _TO (frame window),
+    //           O2EM_VPP_DIAG_LINES=first-last (row hash band),
+    //           O2EM_VPP_DIAG_DUMP=<dir> + O2EM_VPP_DIAG_DUMP_FRAMES=1,2,3
+    // ---------------------------------------------------------------------
+    struct VppDiagState {
+        std::FILE* file = nullptr;
+        bool initialized = false;
+        bool active = false;
+        int from = -1;
+        int to = -1;
+        int cell_line = -1;
+        int band_first = 190;
+        int band_last = 242;
+        std::string dump_dir;
+        std::vector<int> dump_frames;
+        int last_r = -1;
+        int last_y0 = -1;
+        int last_m = -1;
+        int last_bpin = -1;
+        int last_line_decision[512];
+        VppDiagState() { for (int i = 0; i < 512; ++i) last_line_decision[i] = -1; }
+    };
+
+    VppDiagState& Diag() {
+        static VppDiagState state;
+        if (!state.initialized) {
+            state.initialized = true;
+            const char* path = std::getenv("O2EM_VPP_DIAG");
+            if (path && *path) {
+                state.file = std::fopen(path, "wb");
+                state.active = state.file != nullptr;
+                if (const char* v = std::getenv("O2EM_VPP_DIAG_FROM")) state.from = std::atoi(v);
+                if (const char* v = std::getenv("O2EM_VPP_DIAG_TO")) state.to = std::atoi(v);
+                if (const char* v = std::getenv("O2EM_VPP_DIAG_CELL_LINE")) state.cell_line = std::atoi(v);
+                if (const char* v = std::getenv("O2EM_VPP_DIAG_LINES")) {
+                    int a = 0, b = 0;
+                    if (std::sscanf(v, "%d-%d", &a, &b) == 2 && a >= 0 && b >= a) {
+                        state.band_first = a;
+                        state.band_last = b;
+                    }
+                }
+                if (const char* dir = std::getenv("O2EM_VPP_DIAG_DUMP")) state.dump_dir = dir;
+                if (const char* frames = std::getenv("O2EM_VPP_DIAG_DUMP_FRAMES")) {
+                    const char* p = frames;
+                    while (*p) {
+                        char* end = nullptr;
+                        const long v = std::strtol(p, &end, 10);
+                        if (end == p) break;
+                        state.dump_frames.push_back(static_cast<int>(v));
+                        p = end;
+                        while (*p == ',' || *p == ' ') ++p;
+                    }
+                }
+            }
+        }
+        return state;
+    }
+
+    bool DiagFrameInWindow(long long frame) {
+        VppDiagState& d = Diag();
+        if (!d.active) return false;
+        if (d.from >= 0 && frame < d.from) return false;
+        if (d.to >= 0 && frame > d.to) return false;
+        return true;
+    }
+
+    void DiagLog(const char* fmt, ...) {
+        VppDiagState& d = Diag();
+        if (!d.active || d.file == nullptr) return;
+        va_list args;
+        va_start(args, fmt);
+        std::vfprintf(d.file, fmt, args);
+        va_end(args);
+        std::fputc('\n', d.file);
+        std::fflush(d.file);
+    }
+
+    // Simple order-independent row checksum (FNV-1a).
+    std::uint32_t RowHash(const std::uint8_t* row, int count) {
+        std::uint32_t h = 2166136261u;
+        for (int i = 0; i < count; ++i) {
+            h ^= row[i];
+            h *= 16777619u;
+        }
+        return h;
+    }
+
+
 constexpr int kOffsetX = 15;
 constexpr int kOffsetY = 5;
 constexpr int kCols = 40;
@@ -101,6 +199,25 @@ void Vpp::FrameTick() {
     if ((r_ & 0x40) && blink_prescaler_ == 24) blink_prescaler_ = 0;
     if (blink_prescaler_ == 0) blink_ = !blink_;
     ++completed_frames_;
+
+    // Diagnostic: hash the just-completed layer rows in the configured band.
+    VppDiagState& dft = Diag();
+    if (dft.active && DiagFrameInWindow(completed_frames_ - 1) && layer_.stride > 0 && !layer_.pixels.empty()) {
+        const int bf = dft.band_first < 0 ? 0 : dft.band_first;
+        const int bl = dft.band_last >= profile_.visible_h ? profile_.visible_h - 1 : dft.band_last;
+        if (bf <= bl) {
+            std::string hashes;
+            hashes.reserve(static_cast<std::size_t>(bl - bf + 1) * 6);
+            char item[16];
+            for (int y = bf; y <= bl; ++y) {
+                const std::uint8_t* row = &layer_.pixels[static_cast<std::size_t>(y) * layer_.stride];
+                std::snprintf(item, sizeof(item), "%04X,", RowHash(row, layer_.stride) & 0xFFFFu);
+                hashes += item;
+            }
+            DiagLog("BAND frame=%llu first=%d last=%d %s",
+                    (unsigned long long)(completed_frames_ - 1), bf, bl, hashes.c_str());
+        }
+    }
 }
 
 std::uint8_t Vpp::Read(std::uint8_t address) {
@@ -175,9 +292,18 @@ void Vpp::Ef9341Write(bool command, bool b, std::uint8_t data) {
             case 0x20: y_ = static_cast<std::uint8_t>(ta_ & 0x1F); break;
             case 0x40: x_ = static_cast<std::uint8_t>(ta_ & 0x3F); break;
             case 0x60: IncC(); break;
-            case 0x80: m_ = ta_; break;
-            case 0xA0: r_ = ta_; break;
-            case 0xC0: y0_ = static_cast<std::uint8_t>(ta_ & 0x3F); break;
+            case 0x80:
+                m_ = ta_;
+                if (DiagFrameInWindow(completed_frames_)) DiagLog("REG frame=%llu reg=M val=%02X", (unsigned long long)completed_frames_, m_);
+                break;
+            case 0xA0:
+                r_ = ta_;
+                if (DiagFrameInWindow(completed_frames_)) DiagLog("REG frame=%llu reg=R val=%02X", (unsigned long long)completed_frames_, r_);
+                break;
+            case 0xC0:
+                y0_ = static_cast<std::uint8_t>(ta_ & 0x3F);
+                if (DiagFrameInWindow(completed_frames_)) DiagLog("REG frame=%llu reg=Y0 val=%02X", (unsigned long long)completed_frames_, y0_);
+                break;
             default: break;
             }
             busy_ = false;
@@ -264,13 +390,24 @@ std::uint8_t Vpp::Ef9341Read(bool command, bool b) {
 
 void Vpp::DrawLine(int screen_line) {
     if (screen_line < 0 || screen_line >= profile_.visible_h) return;
+    VppDiagState& diag = Diag();
+    auto logDecision = [&](int code) {
+        if (!diag.active || !DiagFrameInWindow(completed_frames_)) return;
+        if (screen_line >= 0 && screen_line < 512 && diag.last_line_decision[screen_line] != code) {
+            diag.last_line_decision[screen_line] = code;
+            const int vposNow = screen_line - kOffsetY;
+            const int maxNow = (r_ & 0x40) ? 250 : 210;
+            DiagLog("LINE frame=%llu line=%d vpos=%d code=%d r=%02X y0=%02X m=%02X max=%d bpin=%d",
+                    (unsigned long long)completed_frames_, screen_line, vposNow, code, r_, y0_, m_, maxNow, b_pin_ ? 1 : 0);
+        }
+    };
     const int stride = layer_.stride;
     std::uint8_t* row = &layer_.pixels[static_cast<std::size_t>(screen_line) * stride];
     // Default: transparent layer row.
     std::memset(row, 0, static_cast<std::size_t>(stride));
 
     int vpos = screen_line - kOffsetY;
-    if (vpos < 0) return;
+    if (vpos < 0) { logDecision(0); return; }
 
     const int zoom = ((y0_ & 0x20) && vpos >= 10) ? 2 : 1;
     int slice = vpos % 10;
@@ -280,7 +417,7 @@ void Vpp::DrawLine(int screen_line) {
     if (vpos == 0) h_parity_ = false;
 
     const int max_vpos = (r_ & 0x40) ? 250 : 210;
-    if (!(r_ & 0x01) || vpos >= max_vpos) return;
+    if (!(r_ & 0x01) || vpos >= max_vpos) { logDecision(1); return; }
 
     int y_row = 0;
     std::uint16_t char_data = 0;
@@ -295,12 +432,19 @@ void Vpp::DrawLine(int screen_line) {
         if (r_ & 0x08) {
             y_row = 31;
         } else {
+            logDecision(2);
             return; // service row disabled: transparent
         }
     } else {
         y_row = ((y0_ & 0x1F) + (vpos - 10) / (10 * zoom)) % 24;
     }
+    logDecision(3);
 
+    const bool cellDiag = diag.active && diag.cell_line == screen_line && DiagFrameInWindow(completed_frames_);
+    char cellFlags[40];
+    char cellA[40];
+    char cellB[40];
+    std::memset(cellFlags, 0, sizeof(cellFlags));
     for (int x = 0; x < kCols; ++x) {
         int s = slice;
         const std::uint16_t addr = CAddr(x, y_row);
@@ -383,6 +527,26 @@ void Vpp::DrawLine(int screen_line) {
             box = !(b & 0x02) && (r_ & 0x02);
             underline = (b & 0x04) != 0;
         }
+        if (cellDiag) {
+            cellFlags[x] = static_cast<char>((conceal ? 1 : 0) | (box ? 2 : 0));
+            cellA[x] = a;
+            cellB[x] = b;
+        }
+    }
+    if (cellDiag && (completed_frames_ % 30) == 0) {
+        char flags[41];
+        char attrs[81];
+        char chars[81];
+        for (int x = 0; x < kCols; ++x) {
+            flags[x] = static_cast<char>('0' + (cellFlags[x] & 0x3));
+            std::snprintf(attrs + x * 2, 3, "%02X", static_cast<unsigned>(cellA[x]));
+            std::snprintf(chars + x * 2, 3, "%02X", static_cast<unsigned>(cellB[x]));
+        }
+        flags[kCols] = 0;
+        attrs[kCols * 2] = 0;
+        chars[kCols * 2] = 0;
+        DiagLog("CELLS frame=%llu line=%d r=%02X flags=%s attrs=%s chars=%s",
+                (unsigned long long)completed_frames_, screen_line, r_, flags, attrs, chars);
     }
 
     if (vpos >= 10 && (vpos & 1) && slice == 9) {
@@ -415,6 +579,35 @@ void Vpp::CompositeLine(int screen_line, Vdc* vdc) {
         else
             out[x] = static_cast<std::uint8_t>(e | (i2 ? 8 : 0));
     }
+
+    VppDiagState& diag = Diag();
+    if (diag.active && (screen_line == 170 || screen_line == 180 || screen_line == 190) && (completed_frames_ % 60) == 0) {
+        DiagLog("PIX frame=%llu line=%d x=170 layer=%02X comp=%02X r=%02X bpin=%d",
+                (unsigned long long)completed_frames_, screen_line, erow[170 < w ? 170 : 0],
+                out[170 < w ? 170 : 0], r_, b_pin_ ? 1 : 0);
+    }
+    if (diag.active && DiagFrameInWindow(completed_frames_) &&
+        screen_line >= diag.band_first && screen_line <= diag.band_last) {
+        static std::uint32_t last_hash[512];
+        static std::uint8_t last_ef[512];
+        static bool seeded = false;
+        if (!seeded) {
+            seeded = true;
+            for (int i = 0; i < 512; ++i) { last_hash[i] = 0; last_ef[i] = 0xFF; }
+        }
+        int ef_pixels = 0;
+        for (int x = 0; x < w; ++x) {
+            if (erow[x] & 8) ++ef_pixels;
+        }
+        const std::uint32_t h = RowHash(out, w);
+        const std::uint8_t ef8 = static_cast<std::uint8_t>(ef_pixels > 255 ? 255 : ef_pixels);
+        if (h != last_hash[screen_line] || ef8 != last_ef[screen_line]) {
+            last_hash[screen_line] = h;
+            last_ef[screen_line] = ef8;
+            DiagLog("COMP frame=%llu line=%d ef_px=%d ef_pixels=%d mixi=%02X mixe=%02X lum=%02X hash=%08X",
+                    (unsigned long long)completed_frames_, screen_line, ef8, ef_pixels, mix_i8244_, mix_ef934x_, lum, h);
+        }
+    }
 }
 
 void Vpp::Compose(const Framebuffer& vdc, std::uint8_t p1, Framebuffer& out,
@@ -429,6 +622,52 @@ void Vpp::Compose(const Framebuffer& vdc, std::uint8_t p1, Framebuffer& out,
 
 void Vpp::FinalizeFrame() {
     ++completed_frames_;
+
+    VppDiagState& d = Diag();
+    if (!d.active || !DiagFrameInWindow(completed_frames_)) return;
+
+    const int maxv = (r_ & 0x40) ? 250 : 210;
+    const int bp = b_pin_ ? 1 : 0;
+    if (r_ != d.last_r || y0_ != d.last_y0 || m_ != d.last_m || bp != d.last_bpin) {
+        d.last_r = r_;
+        d.last_y0 = y0_;
+        d.last_m = m_;
+        d.last_bpin = bp;
+        DiagLog("FRAME frame=%llu r=%02X y0=%02X m=%02X max=%d bpin=%d visible_h=%d",
+                (unsigned long long)completed_frames_, r_, y0_, m_, maxv, bp, profile_.visible_h);
+    }
+
+    const int first = d.band_first < 0 ? 0 : d.band_first;
+    const int last = d.band_last >= profile_.visible_h ? profile_.visible_h - 1 : d.band_last;
+    if (first <= last && layer_.stride > 0 && !layer_.pixels.empty()) {
+        std::string hashes;
+        hashes.reserve(static_cast<std::size_t>(last - first + 1) * 6);
+        char item[16];
+        for (int y = first; y <= last; ++y) {
+            const std::uint8_t* row = &layer_.pixels[static_cast<std::size_t>(y) * layer_.stride];
+            std::snprintf(item, sizeof(item), "%04X,", RowHash(row, layer_.stride) & 0xFFFFu);
+            hashes += item;
+        }
+        DiagLog("BAND frame=%llu first=%d last=%d %s", (unsigned long long)completed_frames_, first, last, hashes.c_str());
+    }
+
+    if (!d.dump_dir.empty() && !d.dump_frames.empty() && layer_.stride > 0 && !layer_.pixels.empty()) {
+        bool wanted = false;
+        for (int f : d.dump_frames) {
+            if (f == completed_frames_) { wanted = true; break; }
+        }
+        if (wanted) {
+            char name[512];
+            std::snprintf(name, sizeof(name), "%s/vpp_layer_%llu.pgm", d.dump_dir.c_str(), (unsigned long long)completed_frames_);
+            if (std::FILE* out = std::fopen(name, "wb")) {
+                std::fprintf(out, "P5\n%d %d\n255\n", layer_.stride, profile_.visible_h);
+                std::fwrite(layer_.pixels.data(), 1,
+                            static_cast<std::size_t>(layer_.stride) * profile_.visible_h, out);
+                std::fclose(out);
+                DiagLog("DUMP frame=%llu file=%s", (unsigned long long)completed_frames_, name);
+            }
+        }
+    }
 }
 
 bool Vpp::SaveState(SnapshotWriter& w) const {

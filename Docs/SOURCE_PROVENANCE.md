@@ -47,9 +47,10 @@ development history.
 | i8244/i8245 VDC | `src/core_ng/video/vdc.cpp`, `vdc.h`, `vdc_state.h`, `i8244.cpp`, `i8245.cpp`, `character_rom.cpp` | Mixed: O2EM-NG renderer and machine integration; register mirror/read/write logic adapted from MAME 0.289 `i8244.cpp`; palette aligned to MAME; CGROM inherited from O2EM `cset.c` and identical to MAME's dump | Clarified Artistic License for O2EM-NG code; BSD-3-Clause for adapted MAME portions | B/A/C | Tick-driven renderer, collision/priority maps, framebuffer, snapshot, audio forwarding, machine integration | MAME adaptation boundary is documented; the CGROM and palette have a dual O2EM/MAME provenance path. Underlying silicon-data copyright remains a legal question. |
 | EF9340/EF9341 VPP | `src/core_ng/video/vpp.cpp`, `vpp.h`, `ef9340_charset.cpp` | Mixed: O2EM-NG device state and composition; scanline character drawing adapted from MAME 0.289 `ef9340_1.cpp`; 2,560-byte charset inherited from O2EM `vpp_cset.cpp` | Clarified Artistic License for O2EM-NG code; BSD-3-Clause for adapted MAME portions | B/A/C | Owned VPP state, command protocol, A/B RAM, ExtRAM, composition, snapshot | MAME adaptation boundary is documented. Charset differs from MAME's `BAD_DUMP` image and comes from O2EM. |
 | NG audio device | `src/core_ng/audio/audio_device.cpp`, `audio_device.h` | O2EM-NG, informed by Intel/Philips documentation and MAME `i8244.cpp` sound behaviour | Clarified Artistic License | C/D | Owned shift register, HBLANK prescaler, noise, volume/duty, timestamped writes, canonical PCM, snapshot | Token similarity to MAME `i8244.cpp`: 0.070; longest common block 9 tokens. |
+| The Voice (WAV-based) | `src/core_ng/audio/voice_device.cpp`, `voice_device.h`; `Voice/*.WAV` | O2EM-NG device implementation; 287 WAV sample files in `Voice/` | Clarified Artistic License for project code; WAV sample rights basis not documented | C/F | WAV sample loading/banks, one-deep pending command, volume, mixing into NG audio, Settings controls/status | Device code is project work. The origin, author and redistribution rights of the WAV samples in `Voice/` are not recorded in the repository; see `Docs/Media_Distribution_Inventory.md`. Native Voice is separate and not integrated. |
 | C7010 Chess Module and NSC800 | `c7010.cpp`, `c7010.h`, `c7010_special.cpp`, `c7010_special.h` | O2EM-NG, first added in commit `8410e02` (v0.31.0-beta); no C7010 implementation exists in original O2EM 1.18 | Clarified Artistic License | C | NSC800 interpreter, C7010 RAM/latches, cartridge detection, save states, NG integration | No third-party C7010 ancestry found in the local O2EM tree. If an earlier external source exists, it should be documented. |
 | Windows frontend | `src/frontend/*`, `frontend_*.cpp`, `theme_win95.cpp`, `ui_font.cpp`, `input_sdl.cpp`, etc. | O2EM-NG | Clarified Artistic License | C | Windows 95-inspired UI, navigation, settings, library, import, media viewer, controller support | Uses SDL3, SDL3_image, SDL3_ttf, PDFium and the Microsoft runtime (separate licences). |
-| Game Library and catalogue | `src/library/*`, `src/database/*`, `Gamedata/o2em-ng.db`, `Gamedata/videopac.xml` | O2EM-NG; catalogue metadata compiled and curated by the project | Clarified Artistic License for project code; catalogue data as distributed with the project | C | Library, metadata, ratings, favorites, play history, safe migration, import centre | Game ROMs, BIOS files, manuals and commercial artwork are not distributed. |
+| Game Library and catalogue | `src/library/*`, `src/database/*`, `Gamedata/o2em-ng.db`, `Gamedata/videopac.xml` | O2EM-NG; catalogue metadata compiled and curated by the project | Clarified Artistic License for project code; catalogue data as distributed with the project | C | Library, metadata, ratings, favorites, play history, safe migration, import centre, per-game Region Override, ROM Edition and compatibility guidance | Game ROMs, BIOS files and expansion firmware are not distributed. v5.1.0 packages include media folders (`BoxArt`, `Manuals`, `SCREENSHOTS`, `Voice`) whose rights basis is recorded separately in `Docs/Media_Distribution_Inventory.md`. |
 | My Real Collection | `src/collection/*`, collection UI | O2EM-NG | Clarified Artistic License | C | Separate physical-collection database, conditions, wanted list, CSV export | None material. |
 | Embedded i8244 CGROM | `src/core_ng/video/character_rom.cpp` | Original O2EM `cset.c` (identical 512 bytes, CRC32 `B46A3F31`); also identical to MAME 0.289 `charset_i8244.bin` | Clarified Artistic License (O2EM path); BSD-3-Clause (MAME path) | A | Relocated into the NG device without value changes | Copyright in the original chip ROM data is a separate legal question; see section 4. |
 | Embedded EF9340 charset | `src/core_ng/video/ef9340_charset.cpp` | Original O2EM `vpp_cset.cpp` | Clarified Artistic License | A | Relocated into the NG device without value changes | None material for project licensing. MAME's datasheet-derived image is not used. |
@@ -58,7 +59,7 @@ development history.
 | PDFium | `third_party/pdfium`, distributed DLL | PDFium Authors | MIT and third-party notices | A | Unmodified binary | Notice included. |
 | Microsoft Visual C++ runtime | `msvcp140.dll`, `vcruntime140.dll`, `vcruntime140_1.dll` | Microsoft | Microsoft Visual Studio license terms | A | Unmodified redistributable binaries | Notice file added; authoritative terms remain Microsoft's. |
 | SQLite | Windows `winsqlite3.dll` | Microsoft Windows / SQLite (public domain) | System component / public domain | D | Dynamic load only | Not redistributed. |
-| Gameplay screenshots and videos | `SCREENSHOTS` (user media folder) | Captured from emulated games by the project owner; **not bundled in v5.0.2 release packages** | User-supplied media; website images are separate promotional material | F | Package ships an empty `SCREENSHOTS` folder with a README | Website imagery remains subject to the respective game rights holders; see section 4.4. |
+| Gameplay screenshots and videos | `SCREENSHOTS/` (80 files: 48 MP4, 21 PNG, 10 JPG, 1 README) | Captured from emulated games; **not bundled in v5.0.2 packages; selected for inclusion in the v5.1.0 package** | Game visuals/audio remain subject to the respective rights holders; redistribution basis not documented | F | v5.1.0 manifest includes `SCREENSHOTS/` as a content folder | Rights basis is not documented in the repository; see `Docs/Media_Distribution_Inventory.md` and section 4.4. |
 
 ---
 
@@ -162,28 +163,39 @@ required for this table beyond the general third-party mapping.
 - The values are hardware colour definitions. The MAME ordering is covered by
   the BSD-3-Clause notice.
 
-### 4.4 Screenshots, videos and artwork
+### 4.4 Screenshots, videos, artwork, manuals and Voice samples
 
-**Release packages do not bundle gameplay screenshots or videos.** The v5.0.2
-portable package and installer create an empty `SCREENSHOTS` folder with a
-README; users supply their own media. This removes the package-level
-redistribution question for captured game visuals.
+Historical note: v5.0.2 release packages did not bundle gameplay screenshots
+or videos and created an empty `SCREENSHOTS` folder with a README.
 
-The official website uses separate, owner-approved promotional screenshots and
-videos. They are used for preservation and documentation. Game titles, artwork
-and visuals remain the property of their respective rights holders. The website
-Credits page states this explicitly.
+For v5.1.0 the package rules were changed to include local `BoxArt/`,
+`Manuals/`, `SCREENSHOTS/` and `Voice/` content folders. `Docs/Media_Distribution_Inventory.md`
+records the counts and categories at the inventory date (22 December 2026):
+1 511 files, 375 303 384 bytes across the four folders. The inventory did not
+alter, convert, move or rename any original media, and package inclusion is
+separate from Git tracking.
 
-The project does not distribute BIOS files, game ROMs, C7010 firmware,
-commercial manuals or commercial box art.
+**The redistribution rights basis for these files is not documented in the
+repository.** The material includes commercial box and manual scans/PDFs,
+captured gameplay visuals/videos and WAV voice samples. Game titles, artwork,
+manuals, visuals and voice samples remain subject to their respective rights
+holders. The official website also uses separate, owner-approved promotional
+screenshots and videos. The project must confirm and record the rights basis
+(or remove uncleared files from the public package) before public release.
+
+The project does not distribute BIOS files, game ROMs or C7010/C7420 expansion
+firmware. It also does not claim that package inclusion of media clears any
+third-party rights; see `Docs/Media_Distribution_Inventory.md`.
 
 ### 4.5 Game ROMs, BIOS and firmware
 
-No BIOS files, game ROMs, C7010 firmware, commercial manuals or commercial
-box art are distributed in the O2EM-NG packages. The package contains only
-placeholder `README.txt` files in `BIOS`, `ROMS`, `CARTRIDGES`, `MANUALS` and
-`BOXART`. This was verified against the v5.0.1 package and is preserved for
-v5.0.2.
+No BIOS files, game ROMs, C7010/C7420 firmware or `mycollection.db` data are
+distributed in the O2EM-NG packages. v5.0.2 packages used placeholder
+`README.txt` files in `BIOS`, `ROMS`, `CARTRIDGES`, `MANUALS` and `BOXART`.
+For v5.1.0, `BIOS`/`ROMS`/`CARTRIDGES` remain user-content placeholders while
+`MANUALS`, `BOXART`, `SCREENSHOTS` and `Voice` are populated content folders
+subject to the media distribution inventory above; `Docs/O2EM-NG_User_Manual.pdf`
+is included as application documentation.
 
 ---
 
@@ -216,13 +228,16 @@ The following are O2EM-NG work, not MAME or original O2EM code:
 - The MCS48-NG CPU implementation.
 - The NG machine scheduler, timebase and host boundary.
 - The NG audio device.
+- The WAV-based The Voice device (the WAV sample files themselves have a
+  separate, undocumented rights basis; see `Docs/Media_Distribution_Inventory.md`).
 - The C7010 Chess Module and NSC800 implementation.
 - The NG modular machine architecture and cartridge mapper classes.
-- The Windows frontend, settings, import centre, media viewer and controller
-  integration.
-- The Game Library, catalogue migration, My Real Collection, favorites, ratings
-  and play history.
-- The v5.0.2 licensing, provenance and credits documentation.
+- The Windows frontend, settings, import centre, media viewer, About-page
+  application-manual opening and controller integration.
+- The Game Library, catalogue migration, My Real Collection, favorites, ratings,
+  play history, per-game Region Override, ROM Edition and compatibility guidance.
+- The v5.0.2 licensing, provenance and credits documentation and the v5.1.0
+  release-preparation documentation.
 
 This list is a description of project work, not a claim of clean-room
 implementation for mixed-provenance components such as the VDC and VPP.
@@ -233,13 +248,17 @@ implementation for mixed-provenance components such as the VDC and VPP.
 
 1. Copyright status of the original i8244/i8245 character generator ROM data and
    the scope of the O2EM/MAME licence grants over it.
-2. Rights position for the promotional gameplay images and videos used on the
-   official website. They are not bundled in release packages.
+2. Rights position and documented redistribution basis for the `BoxArt/`,
+   `Manuals/`, `SCREENSHOTS/` and `Voice/` content selected for the v5.1.0
+   package, and for the promotional gameplay images and videos used on the
+   official website. See `Docs/Media_Distribution_Inventory.md`; no media is
+   bundled in the historical v5.0.2 package.
 3. Microsoft Visual C++ redistributable notice requirements for the specific
    build and distribution method.
 4. Whether any external C7010 ancestry exists outside the local O2EM 1.18 tree.
 5. The precise boundary of MAME adaptation in mixed-provenance VDC/VPP files,
    beyond the functions and blocks identified by the audit.
+6. Origin, author and licence/permission for the 287 WAV files in `Voice/`.
 
 These items are recorded as open questions. They are not presented as confirmed
 violations. Qualified legal review is recommended where a definitive answer is
@@ -257,3 +276,5 @@ When code or data is added or changed:
    affects attribution.
 4. Include any new licence text in `Docs/Licenses/` and in the release manifest.
 5. Re-check that the installer and portable package contain the notices.
+6. For media or sample additions, record the distribution-rights basis in
+   `Docs/Media_Distribution_Inventory.md` without altering the originals.

@@ -26,6 +26,19 @@
 
 namespace o2em::ng {
 
+namespace {
+VdcWriteDiagSink g_vdc_write_diag = nullptr;
+void* g_vdc_write_diag_user = nullptr;
+std::uint16_t g_vdc_diag_pc = 0;
+}
+
+void SetVdcWriteDiagSink(VdcWriteDiagSink sink, void* user) {
+    g_vdc_write_diag = sink;
+    g_vdc_write_diag_user = user;
+}
+
+void SetVdcDiagPc(std::uint16_t pc) { g_vdc_diag_pc = pc; }
+
 const VdcRgb kI8244PaletteRgb[16] = {
     {0x00, 0x00, 0x00}, {0xB6, 0x00, 0x00}, {0x00, 0xB6, 0x00}, {0xB6, 0xB6, 0x00},
     {0x00, 0x00, 0xB6}, {0xB6, 0x00, 0xB6}, {0x00, 0xB6, 0xB6}, {0xB6, 0xB6, 0xB6},
@@ -289,11 +302,43 @@ void Vdc::Write(std::uint8_t raw, std::uint8_t value) {
     AdvanceTo(tick_);
     const std::uint8_t offset = FixRegisterMirrors(raw);
 
+    // Diagnostic-only observation. Captures the pre-write state, then reports
+    // the outcome without modifying any register or timing state.
+    const std::uint8_t old_value = regs_[offset];
+    const std::uint8_t control_before = regs_[kRegControl];
+    const std::uint8_t data_written = value;
+    auto emit_diag = [&](bool accepted, bool changed, std::uint8_t stored) {
+        if (!g_vdc_write_diag) return;
+        VdcWriteDiag e{};
+        e.tick = tick_;
+        e.line = YBeam(tick_);
+        e.hpos = XBeam(tick_);
+        e.pc = g_vdc_diag_pc;
+        e.raw = raw;
+        e.offset = offset;
+        e.data_written = data_written;
+        e.value = stored;
+        e.old_value = old_value;
+        e.control_before = control_before;
+        e.control_after = regs_[kRegControl];
+        e.display = (control_before & kControlDisplay) != 0;
+        e.grid = (control_before & kControlGrid) != 0;
+        e.accepted = accepted;
+        e.changed = changed;
+        g_vdc_write_diag(e, g_vdc_write_diag_user);
+    };
+
     // Object x/y/attr registers are inaccessible while display is enabled;
     // sprite shape registers >= 0x80 remain accessible.
-    if (offset < 0x80 && (regs_[kRegControl] & kControlDisplay)) return;    // Grid registers are inaccessible while grid is enabled; >= F0 unmapped.
-    if ((offset >= 0xC0 && (regs_[kRegControl] & kControlGrid)) || offset >= 0xF0)
+    if (offset < 0x80 && (regs_[kRegControl] & kControlDisplay)) {
+        emit_diag(false, false, value);
         return;
+    }
+    // Grid registers are inaccessible while grid is enabled; >= F0 unmapped.
+    if ((offset >= 0xC0 && (regs_[kRegControl] & kControlGrid)) || offset >= 0xF0) {
+        emit_diag(false, false, value);
+        return;
+    }
 
     // Color registers D4-D7 are not connected.
     if ((offset & 0x83) == 0x03) value &= 0x0F;
@@ -322,6 +367,7 @@ void Vdc::Write(std::uint8_t raw, std::uint8_t value) {
     case kRegStatus:
     case kRegYBeam:
     case kRegXBeam:
+        emit_diag(false, false, value);
         return;
     case 0x03:
     case 0x07:
@@ -353,11 +399,13 @@ void Vdc::Write(std::uint8_t raw, std::uint8_t value) {
     case 0xED:
     case 0xEE:
     case 0xEF:
+        emit_diag(false, false, value);
         return;
     default:
         break;
     }
     regs_[offset] = value;
+    emit_diag(true, regs_[offset] != old_value, regs_[offset]);
 }
 
 std::uint8_t Vdc::BackgroundColor() const {

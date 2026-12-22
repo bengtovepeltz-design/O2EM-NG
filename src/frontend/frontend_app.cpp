@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 #include <filesystem>
+#include <fstream>
 #include <sstream>
 
 #define NOMINMAX
@@ -26,8 +27,10 @@
 #include "metadata_text_editor.h"
 #include "launcher.h"
 #include "src/database/library_view.h"
+#include "src/library/console_compatibility.h"
 #include "src/media/manual_preview.h"
 #include "src/update_check.h"
+#include "crc32.h"
 #include "theme_win95.h"
 #include "ui_font.h"
 #include "videopac_font.h"
@@ -80,6 +83,38 @@ namespace
         for(int i=0;i<10;++i)
             SDL_RenderLine(renderer,cx+points[i].x,cy+points[i].y,
                 cx+points[(i+1)%10].x,cy+points[(i+1)%10].y);
+    }
+
+    // Small vector microphone used by the Game Library indicator and the
+    // Game Information badge. Drawn from primitives so it never depends on a
+    // Unicode glyph being present in the UI font.
+    void DrawMicrophoneIcon(SDL_Renderer* renderer, float cx, float cy,
+        float scale, SDL_Color color)
+    {
+        SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
+
+        const float bodyW = 5.0f * scale;
+        const float bodyH = 8.0f * scale;
+        const SDL_FRect body{cx - bodyW * 0.5f, cy - 6.0f * scale,
+            bodyW, bodyH};
+        SDL_RenderFillRect(renderer, &body);
+        const SDL_FRect roundedTop{cx - 2.0f * scale, cy - 7.0f * scale,
+            4.0f * scale, 2.0f * scale};
+        const SDL_FRect roundedBottom{cx - 2.0f * scale, cy + 2.0f * scale,
+            4.0f * scale, 2.0f * scale};
+        SDL_RenderFillRect(renderer, &roundedTop);
+        SDL_RenderFillRect(renderer, &roundedBottom);
+
+        SDL_RenderLine(renderer, cx - 4.0f * scale, cy - 2.0f * scale,
+            cx - 4.0f * scale, cy + 3.0f * scale);
+        SDL_RenderLine(renderer, cx + 4.0f * scale, cy - 2.0f * scale,
+            cx + 4.0f * scale, cy + 3.0f * scale);
+        SDL_RenderLine(renderer, cx - 4.0f * scale, cy + 3.0f * scale,
+            cx + 4.0f * scale, cy + 3.0f * scale);
+        SDL_RenderLine(renderer, cx, cy + 3.0f * scale,
+            cx, cy + 6.0f * scale);
+        SDL_RenderLine(renderer, cx - 3.0f * scale, cy + 6.0f * scale,
+            cx + 3.0f * scale, cy + 6.0f * scale);
     }
 
     // Width at which the far-right folders panel switches to its compact
@@ -170,6 +205,53 @@ namespace
         return d;
     }
 
+    // Game Information header row: catalogue plate followed by the G7000 and
+    // G7400 compatibility boxes. The number plate shrinks first so the two
+    // boxes always stay on the same row at every supported window size.
+    struct ConsoleBoxGeometry
+    {
+        SDL_FRect numberBox{};
+        SDL_FRect boxes[2]{};
+        SDL_FRect note{};
+    };
+
+    ConsoleBoxGeometry ConsoleBoxes(const SDL_FRect& infoInner)
+    {
+        const float boxHeight = 34.0f;
+        const float boxWidth = (std::clamp)(infoInner.w * 0.17f, 50.0f, 64.0f);
+        const float boxGap = 5.0f;
+        constexpr float kNumberX = 112.0f;
+        constexpr float kNumberGap = 6.0f;
+        const float compatibilityWidth = boxWidth * 2.0f + boxGap;
+        const float numberWidth = (std::clamp)(
+            infoInner.w - kNumberX - kNumberGap - compatibilityWidth - 4.0f,
+            30.0f, 66.0f);
+
+        ConsoleBoxGeometry geometry;
+        geometry.numberBox = SDL_FRect{infoInner.x + kNumberX, infoInner.y + 3.0f,
+            numberWidth, boxHeight};
+        geometry.boxes[0] = SDL_FRect{
+            geometry.numberBox.x + geometry.numberBox.w + kNumberGap,
+            infoInner.y + 3.0f, boxWidth, boxHeight};
+        geometry.boxes[1] = SDL_FRect{
+            geometry.boxes[0].x + boxWidth + boxGap,
+            infoInner.y + 3.0f, boxWidth, boxHeight};
+
+        // Explanation is centred under the G7000/G7400 group, clamped to the
+        // panel so it can never run outside the Game Information area.
+        const float groupCentre = (geometry.boxes[0].x +
+            geometry.boxes[1].x + geometry.boxes[1].w) * 0.5f;
+        const float innerRight = infoInner.x + infoInner.w - 10.0f;
+        const float noteWidth = (std::clamp)(
+            2.0f * (innerRight - groupCentre), 200.0f, 340.0f);
+        const float noteMinX = infoInner.x + 10.0f;
+        const float noteMaxX = innerRight - noteWidth;
+        const float noteX = (std::clamp)(groupCentre - noteWidth * 0.5f,
+            noteMinX, (std::max)(noteMinX, noteMaxX));
+        geometry.note = SDL_FRect{noteX, infoInner.y + 41.0f, noteWidth, 16.0f};
+        return geometry;
+    }
+
     void DrawText(
         SDL_Renderer* renderer,
         float x,
@@ -238,17 +320,59 @@ namespace
         return true;
     }
 
+    // Game Data content geometry. Catalog ID (field 0) sits directly under the
+    // fixed GAME IDENTITY block; the remaining three groups start with a compact
+    // caption row. Heights are logical pixels - the renderer already draws in
+    // DPI-scaled coordinates, so this stays correct at 100/125/150 % scaling.
+    constexpr float kMetadataRowHeight = 28.0f;
+    constexpr float kMetadataGroupHeight = 22.0f;
+
+    float MetadataFieldTop(int field)
+    {
+        float top = kMetadataRowHeight; // Catalog ID occupies the first row.
+        if (field <= 0) return 0.0f;
+        top += kMetadataGroupHeight; // GAME INFORMATION
+        if (field <= 7)
+            return top + static_cast<float>(field - 1) * kMetadataRowHeight;
+        top += 7.0f * kMetadataRowHeight;
+        top += kMetadataGroupHeight; // COMPATIBILITY
+        if (field <= 13)
+            return top + static_cast<float>(field - 8) * kMetadataRowHeight;
+        top += 6.0f * kMetadataRowHeight;
+        top += kMetadataGroupHeight; // ADDITIONAL INFORMATION
+        return top + static_cast<float>(field - 14) * kMetadataRowHeight;
+    }
+
+    float MetadataGroupTop(int group)
+    {
+        if (group <= 0) return kMetadataRowHeight;
+        if (group == 1) return MetadataFieldTop(8) - kMetadataGroupHeight;
+        return MetadataFieldTop(14) - kMetadataGroupHeight;
+    }
+
+    float MetadataContentHeight()
+    {
+        return MetadataFieldTop(17) + kMetadataRowHeight;
+    }
+
     struct MetadataRows
     {
-        SDL_FRect area;
-        int visible, maxScroll;
+        SDL_FRect area;        // Clipped scroll viewport.
+        float contentHeight = 0.0f;
+        int maxScroll = 0;
     };
-    MetadataRows MetadataGeometry(const SDL_FRect& inner, int count)
+    MetadataRows MetadataGeometry(const SDL_FRect& inner)
     {
-        SDL_FRect area{inner.x + 14.0f, inner.y + 94.0f,
-            inner.w - 28.0f, (std::max)(29.0f, inner.h - 146.0f)};
-        const int visible = (std::max)(1, static_cast<int>(area.h / 29.0f));
-        return {area, visible, (std::max)(0, count - visible)};
+        // Leave the title + fixed GAME IDENTITY block above the viewport and
+        // the Win95 button row below it untouched.
+        const float top = inner.y + 138.0f;
+        const float bottom = inner.y + inner.h - 58.0f;
+        const float height = (std::max)(48.0f, bottom - top);
+        const SDL_FRect area{inner.x + 14.0f, top, inner.w - 28.0f, height};
+        const float contentHeight = MetadataContentHeight();
+        const int maxScroll = (std::max)(0, static_cast<int>(std::ceil(
+            (std::max)(0.0f, contentHeight - area.h))));
+        return {area, contentHeight, maxScroll};
     }
 
     // Shared Win95 vertical scrollbar renderer (Favorites + Game Library):
@@ -428,6 +552,7 @@ bool FrontendApp::Initialize(StartupSplash* splash)
     importManager_.SetBasePath(baseFolder);
     stage("Scanning BIOS...", 3);
     RefreshInstalledBiosFiles();
+    RefreshVoiceSampleCount();
 
     // Patch 0030C Phase 4B: metadata/database identity must be loaded before
     // media is resolved. User Catalog IDs such as 54+, C7010 or Tutankham+
@@ -753,6 +878,7 @@ void FrontendApp::SetActiveTab(FrontendTab tab)
     // reloads its own database so the table always reflects disk state.
     if (tab == FrontendTab::MyCollection) collectionPage_.Refresh();
     else collectionPage_.Deactivate(window_);
+    if (tab == FrontendTab::Settings) RefreshVoiceSampleCount();
     redraw_ = true;
 
     std::printf(
@@ -902,7 +1028,9 @@ void FrontendApp::ActivateSelection()
     std::printf("O2EM-NG: Launch request using BIOS: %s\n", settings_.bios_file.c_str());
     std::fflush(stdout);
     const bool launched =
-        LaunchRom(window_, *game, settings_.region_mode, settings_.bios_file, settings_.scanlines);
+        LaunchRom(window_, *game, settings_.region_mode, settings_.bios_file,
+            settings_.scanlines, settings_.voice_enabled,
+            settings_.voice_volume);
 
     if (launched)
     {
@@ -1012,6 +1140,27 @@ void FrontendApp::ActivateSettingsSelection()
             std::fflush(stdout);
         }
         break;
+
+    case 4:
+        settings_.voice_enabled = !settings_.voice_enabled;
+        std::printf("O2EM-NG: The Voice %s\n",
+            settings_.voice_enabled ? "enabled" : "disabled");
+        std::fflush(stdout);
+        break;
+
+    case 5:
+    {
+        static const int volumes[] = {0, 20, 40, 60, 80, 100};
+        int index = 0;
+        for (int i = 0; i < 6; ++i) {
+            if (settings_.voice_volume == volumes[i]) { index = i; break; }
+            if (settings_.voice_volume > volumes[i]) index = i;
+        }
+        settings_.voice_volume = volumes[(index + 1) % 6];
+        std::printf("O2EM-NG: Voice volume %d%%\n", settings_.voice_volume);
+        std::fflush(stdout);
+        break;
+    }
 
     default:
         return;
@@ -1388,6 +1537,7 @@ void FrontendApp::HandleMouseButtonDown(const SDL_MouseButtonEvent& event)
     if (activeTab_ == FrontendTab::Extras && TryImportControlAt(event.x, event.y)) return;
     if (activeTab_ == FrontendTab::Cartridge && TryMetadataControlAt(event.x, event.y)) return;
     if (activeTab_ == FrontendTab::Library && TryLibraryFavoriteAt(event.x, event.y, event.clicks >= 2)) return;
+    if (activeTab_ == FrontendTab::Library && TryLibraryCompatibilityAt(event.x, event.y)) return;
     if (activeTab_ == FrontendTab::Library && TryLibraryRatingAt(event.x, event.y)) return;
     if (activeTab_ == FrontendTab::Library && TryLibraryMediaControlAt(event.x, event.y)) return;
     if (activeTab_ == FrontendTab::Library && TryLibraryQuickControlAt(event.x, event.y)) return;
@@ -1403,13 +1553,15 @@ void FrontendApp::HandleMouseWheel(const SDL_MouseWheelEvent& event)
     if (event.y == 0.0f)
         return;
 
-    if (metadataEditMode_)
+    if (activeTab_ == FrontendTab::Cartridge)
     {
         int w=0,h=0; SDL_GetWindowSize(window_, &w, &h);
         const auto c = FrontendPanels_Calculate(w,h).rightContent;
         const SDL_FRect inner{c.x+18,c.y+18,c.w-36,c.h-36};
-        const auto rows = MetadataGeometry(inner, MetadataFieldCount);
-        metadataScroll_ = (std::clamp)(metadataScroll_ + (event.y > 0 ? -1 : 1), 0, rows.maxScroll);
+        const auto rows = MetadataGeometry(inner);
+        const int step = static_cast<int>(kMetadataRowHeight);
+        metadataScroll_ = (std::clamp)(metadataScroll_ +
+            (event.y > 0 ? -step : step), 0, rows.maxScroll);
         redraw_ = true;
         return; // consume at both limits; never scroll the background list
     }
@@ -1730,11 +1882,19 @@ bool FrontendApp::TrySelectSettingsRowAt(float x, float y, bool activate)
     auto inside=[x,y](const SDL_FRect&r){return x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h;};
     if(openDropdown_==1){ SDL_FRect p{controlX,innerY+179.0f,comboW,90.0f}; if(inside(p)){int i=(int)((y-p.y)/30.0f); settings_.region_mode=i==0?RegionMode::Auto:(i==1?RegionMode::PAL:RegionMode::NTSC); SaveSettings(settingsPath_,settings_); openDropdown_=-1; redraw_=true; return true;} openDropdown_=-1; redraw_=true; return true; }
     else if(openDropdown_==3){ RefreshInstalledBiosFiles(); SDL_FRect p{controlX,innerY+308.0f,comboW,30.0f*(float)installedBiosFiles_.size()}; if(inside(p)&&!installedBiosFiles_.empty()){int i=(int)((y-p.y)/30.0f); if(i>=0&&i<(int)installedBiosFiles_.size()) settings_.bios_file=installedBiosFiles_[i]; SaveSettings(settingsPath_,settings_); openDropdown_=-1; redraw_=true; return true;} openDropdown_=-1; redraw_=true; return true; }
+    else if(openDropdown_==4){ const float voiceX=controlX+500.0f; const float innerW=panels.rightContent.w-36.0f; const float voiceW=(std::max)(220.0f,(std::min)(300.0f,innerW-(voiceX-(panels.rightContent.x+18.0f))-20.0f)); SDL_FRect p{voiceX+14.0f,innerY+190.0f,voiceW-28.0f,180.0f}; if(inside(p)){int i=(int)((y-p.y)/30.0f); static const int volumes[]={0,20,40,60,80,100}; if(i>=0&&i<6) settings_.voice_volume=volumes[i]; SaveSettings(settingsPath_,settings_); openDropdown_=-1; redraw_=true; return true;} openDropdown_=-1; redraw_=true; return true; }
     SDL_FRect full{controlX,innerY+72.0f,420.0f,28.0f}; SDL_FRect region{controlX,innerY+126.0f,comboW,58.0f}; SDL_FRect scan{controlX,innerY+201.0f,250.0f,30.0f}; SDL_FRect bios{controlX,innerY+255.0f,comboW,58.0f};
+    const float voiceX=controlX+500.0f;
+    const float innerW=panels.rightContent.w-36.0f;
+    const float voiceW=(std::max)(220.0f,(std::min)(300.0f,innerW-(voiceX-(panels.rightContent.x+18.0f))-20.0f));
+    SDL_FRect voiceCheck{voiceX+10.0f,innerY+94.0f,voiceW-20.0f,30.0f};
+    SDL_FRect voiceCombo{voiceX+10.0f,innerY+132.0f,voiceW-20.0f,62.0f};
     if(inside(full)){settingsSelected_=0; ActivateSettingsSelection(); return true;}
     if(inside(region)){settingsSelected_=1; openDropdown_=1; redraw_=true; return true;}
     if(inside(scan)){settingsSelected_=2; ActivateSettingsSelection(); return true;}
     if(inside(bios)){settingsSelected_=3; openDropdown_=3; redraw_=true; return true;}
+    if(inside(voiceCheck)){settingsSelected_=4; ActivateSettingsSelection(); return true;}
+    if(inside(voiceCombo)){settingsSelected_=5; openDropdown_=4; redraw_=true; return true;}
     return TrySettingsUpdateControlAt(x, y);
 }
 
@@ -1859,6 +2019,7 @@ void FrontendApp::DrawLibraryList(const SDL_FRect& content)
     // drawn underneath it.
     const float listW = hasScrollbar ? listRect.w - 17.0f : listRect.w;
     const float favoriteX = left + listW - 28.0f;
+    const float micX = favoriteX - 24.0f;
     // Vector star stays sharp and does not depend on font glyph availability.
     const auto star = [&](float cx, float cy)
     {
@@ -1877,6 +2038,8 @@ void FrontendApp::DrawLibraryList(const SDL_FRect& content)
     Win95Theme::SetRenderColor(renderer_,Win95Theme::WindowText);
     DrawText(renderer_,left+8,header.y+3,0.95f,"#");
     DrawText(renderer_,titleX+5,header.y+3,0.95f,"Title");
+    DrawMicrophoneIcon(renderer_, micX+12.0f, header.y+12.0f, 0.72f,
+        SDL_Color{0,0,128,255});
     star(favoriteX+14,header.y+12);
     const int selected = static_cast<int>(collections_.CurrentPosition());
     const int count = static_cast<int>(collections_.Count());
@@ -1904,6 +2067,7 @@ void FrontendApp::DrawLibraryList(const SDL_FRect& content)
         Win95Theme::SetRenderColor(renderer_,Win95Theme::Light);
         SDL_RenderLine(renderer_,left,rowTop+rowH-1.0f,left+listW,rowTop+rowH-1.0f);
         SDL_RenderLine(renderer_,titleX,rowTop,titleX,rowTop+rowH);
+        SDL_RenderLine(renderer_,micX,rowTop,micX,rowTop+rowH);
         SDL_RenderLine(renderer_,favoriteX,rowTop,favoriteX,rowTop+rowH);
         if(!realRow)
             continue;
@@ -1936,9 +2100,15 @@ void FrontendApp::DrawLibraryList(const SDL_FRect& content)
             title=(game && (!game->romPath.empty() || !game->rom.path.empty()) ? "[x] " : "[ ] ")+title;
         if(game && collections_.View()==CollectionView::MostPlayed)
             title+=" ["+std::to_string(game->playCount)+"]";
-        const auto maxChars=static_cast<std::size_t>((std::max)(32.0f,favoriteX-titleX-12)/(8.0f*0.95f));
+        const auto maxChars=static_cast<std::size_t>((std::max)(32.0f,micX-titleX-12)/(8.0f*0.95f));
         if(title.size()>maxChars) title=title.substr(0,maxChars-3)+"...";
         DrawText(renderer_,titleX+5,rowTop+4,0.95f,title);
+        if(game && VoiceModuleState(game->voiceModule) == 1)
+        {
+            DrawMicrophoneIcon(renderer_, micX+12.0f, rowTop+14.0f, 0.72f,
+                selectedRow ? SDL_Color{225,235,255,255}
+                            : SDL_Color{0,0,128,255});
+        }
         if(game && game->favorite) star(favoriteX+14,rowTop+14);
     }
     if(!count)
@@ -1975,6 +2145,11 @@ void FrontendApp::DrawLibraryDashboard(const SDL_FRect& content)
     // Personal-rating star hit rects are only valid when the stars were
     // actually drawn this frame; clear before any possible early return.
     ratingStarsDrawn_ = false;
+    consoleCompatibilityDrawn_ = false;
+    // Apply the cartridge's default G7000/G7400 BIOS when the selection
+    // actually changes. Never runs at startup and never on a tab switch, so a
+    // manual BIOS choice in Emulator Settings is preserved.
+    SyncConsoleBiosForSelectedGame();
     const GameInfo* game = GetSelectedGame();
     const auto layout=Dashboard(content);
     const auto& coverFrame=layout.cover;
@@ -2131,6 +2306,30 @@ void FrontendApp::DrawLibraryDashboard(const SDL_FRect& content)
     {
         DrawText(renderer_, infoInner.x + 16.0f, infoInner.y + 20.0f, 1.15f, "SELECT A GAME");
         return;
+    }
+
+    // The Voice badge sits in the free right-hand part of the Game Information
+    // caption bar. It is presentation only and uses the same voice_module value
+    // as the Voice Module row below.
+    if (VoiceModuleState(game->voiceModule) == 1)
+    {
+        const float badgeW = 72.0f;
+        const float badgeH = 18.0f;
+        const SDL_FRect badge{
+            infoFrame.x + infoFrame.w - badgeW - 10.0f,
+            infoFrame.y + 2.0f,
+            badgeW,
+            badgeH
+        };
+        DrawSunkenFrame(renderer_, badge);
+        SDL_SetRenderDrawColor(renderer_, 0, 0, 128, 255);
+        const SDL_FRect plate{badge.x + 2.0f, badge.y + 2.0f,
+            badge.w - 4.0f, badge.h - 4.0f};
+        SDL_RenderFillRect(renderer_, &plate);
+        DrawMicrophoneIcon(renderer_, plate.x + 7.0f, plate.y + plate.h * 0.5f,
+            0.62f, SDL_Color{255,255,255,255});
+        DrawText(renderer_, plate.x + 16.0f, plate.y + 1.0f, 0.58f,
+            "THE VOICE");
     }
 
     const auto valueOrDash = [](const std::string& value) -> std::string
@@ -2337,13 +2536,18 @@ void FrontendApp::DrawLibraryDashboard(const SDL_FRect& content)
 
     const std::string catalogId = DisplayCatalogId(game);
     Win95Theme::SetRenderColor(renderer_, Win95Theme::ActiveTitle);
-    DrawText(renderer_, infoInner.x + 10.0f, infoInner.y + 10.0f, 0.90f, "Videopac No.");
+    // Read-only Database ID: the real SQLite primary key of this entry, never
+    // derived from the ROM filename, catalogue number or list position.
+    DrawText(renderer_, infoInner.x + 10.0f, infoInner.y + 5.0f, 0.66f,
+        "Database ID: " + (game->databaseId > 0
+            ? std::to_string(game->databaseId) : std::string("-")));
+    DrawText(renderer_, infoInner.x + 10.0f, infoInner.y + 19.0f, 0.86f, "Videopac No.");
     // Compact catalogue-number plate: navy ground with a heavy colored
     // number - green tones when the ROM is installed, red tones when the
     // catalogue entry has no ROM. Left blank when the game has no catalogue
     // number (the Title row stays the authoritative name display).
-    const SDL_FRect numberBox{infoInner.x + 112.0f, infoInner.y + 3.0f,
-        (std::min)(66.0f, (std::max)(34.0f, infoInner.w - 122.0f)), 30.0f};
+    const ConsoleBoxGeometry header = ConsoleBoxes(infoInner);
+    const SDL_FRect numberBox = header.numberBox;
     DrawSunkenFrame(renderer_, numberBox);
     if (!catalogId.empty())
     {
@@ -2372,12 +2576,94 @@ void FrontendApp::DrawLibraryDashboard(const SDL_FRect& content)
         if (!UiFont_DrawTextBold(renderer_, drawX, drawY, kNumberPointSize, catalogId))
             DrawText(renderer_, drawX, drawY, 1.35f, catalogId);
     }
-    float y = infoInner.y + 49.0f;
+
+    // G7000 / G7400 compatibility boxes. Fill colour is the compatibility of
+    // the SELECTED ROM version and never changes when the console selection
+    // changes. A text status (OK / NO / UNK) keeps the state readable without
+    // relying on colour alone; the selected console adds a 2 px frame and a
+    // check mark.
+    {
+        const ConsoleCompatibility compatibility = ResolveConsoleCompatibility(*game);
+        const int selectedConsole = ConsoleForBiosFile(settings_.bios_file);
+        const auto drawConsoleBox = [&](const SDL_FRect& rect, const char* label,
+            ConsoleCompatibilityState state, bool selected)
+        {
+            SDL_Color fill{200, 200, 200, 255};
+            const char* status = "UNK";
+            switch (state)
+            {
+            case ConsoleCompatibilityState::Compatible:
+                fill = SDL_Color{144, 238, 144, 255};
+                status = "OK";
+                break;
+            case ConsoleCompatibilityState::Incompatible:
+                fill = SDL_Color{255, 130, 130, 255};
+                status = "NO";
+                break;
+            default:
+                break;
+            }
+
+            DrawSunkenFrame(renderer_, rect);
+            SDL_SetRenderDrawColor(renderer_, fill.r, fill.g, fill.b, fill.a);
+            const SDL_FRect plate{rect.x + 2.0f, rect.y + 2.0f,
+                rect.w - 4.0f, rect.h - 4.0f};
+            SDL_RenderFillRect(renderer_, &plate);
+            SDL_SetRenderDrawColor(renderer_, 0, 0, 64, 255);
+            DrawText(renderer_, rect.x + 5.0f, rect.y + 2.0f, 0.70f, label);
+            DrawText(renderer_, rect.x + 5.0f, rect.y + 18.0f, 0.62f, status);
+
+            if (selected)
+            {
+                SDL_SetRenderDrawColor(renderer_, 0, 0, 128, 255);
+                for (int i = 0; i < 2; ++i)
+                {
+                    const SDL_FRect frame{rect.x + static_cast<float>(i),
+                        rect.y + static_cast<float>(i),
+                        rect.w - static_cast<float>(i * 2),
+                        rect.h - static_cast<float>(i * 2)};
+                    SDL_RenderRect(renderer_, &frame);
+                }
+                const float checkX = rect.x + rect.w - 13.0f;
+                const float checkY = rect.y + 18.0f;
+                SDL_RenderLine(renderer_, checkX, checkY + 3.0f,
+                    checkX + 3.0f, checkY + 6.0f);
+                SDL_RenderLine(renderer_, checkX + 3.0f, checkY + 6.0f,
+                    checkX + 9.0f, checkY);
+                SDL_RenderLine(renderer_, checkX, checkY + 4.0f,
+                    checkX + 3.0f, checkY + 7.0f);
+                SDL_RenderLine(renderer_, checkX + 3.0f, checkY + 7.0f,
+                    checkX + 9.0f, checkY + 1.0f);
+            }
+        };
+
+        drawConsoleBox(header.boxes[0], "G7000", compatibility.g7000,
+            selectedConsole == ConsoleG7000);
+        drawConsoleBox(header.boxes[1], "G7400", compatibility.g7400,
+            selectedConsole == ConsoleG7400);
+        consoleCompatibilityRects_[0] = header.boxes[0];
+        consoleCompatibilityRects_[1] = header.boxes[1];
+        consoleCompatibilityDrawn_ = true;
+
+        Win95Theme::SetRenderColor(renderer_, Win95Theme::WindowText);
+        const std::string noteText = fitText(ConsoleSelectionNote(*game),
+            header.note.w, 0.66f);
+        float noteTextW = 0.0f;
+        float noteTextH = 0.0f;
+        const float noteX = UiFont_MeasureText(16.5f * 0.66f, noteText,
+                &noteTextW, &noteTextH)
+            ? header.note.x + (header.note.w - noteTextW) * 0.5f
+            : header.note.x + (std::max)(0.0f, (header.note.w -
+                static_cast<float>(noteText.size()) * 8.0f * 0.66f) * 0.5f);
+        DrawText(renderer_, noteX, header.note.y, 0.66f, noteText);
+    }
+
+    float y = infoInner.y + 58.0f;
     // Rows are drawn top-down. The Rating row is special-cased: it renders the
     // personal 0-5 user rating as five clickable vector stars (see
-    // TryLibraryRatingAt) instead of a plain text value. Drawn row 9 (zero
+    // TryLibraryRatingAt) instead of a plain text value. Drawn row 10 (zero
     // based) is "Rating:".
-    constexpr int kRatingRowIndex = 9;
+    constexpr int kRatingRowIndex = 10;
     const std::pair<std::string, std::string> rows[] = {
         {"Title:", game->title},
         {"Publisher:", game->publisher},
@@ -2386,11 +2672,13 @@ void FrontendApp::DrawLibraryDashboard(const SDL_FRect& content)
         {"Genre:", game->genre},
         {"Players:", game->players},
         {"Controls:", game->controls},
-        {"Voice Module:", game->voiceModule},
+        {"Voice Module:", VoiceModuleDisplayValue(game->voiceModule)},
         {"Videopac+:", game->videopacPlus},
+        {"ROM Edition:", RomEditionLabel(game->romEdition)},
         {"Rating:", std::string()},
         {"Manual:", game->manual.empty() ? "No" : "Available"},
         {"Images/video:", std::to_string(game->screenshots.size())},
+        {"Region:", RegionOverrideDisplay(*game)},
         {"Favorite:", game->favorite ? "Yes" : "No"}
     };
     const float valueX = infoInner.x + 112.0f;
@@ -2436,7 +2724,7 @@ void FrontendApp::DrawLibraryDashboard(const SDL_FRect& content)
             DrawText(renderer_, valueX, y, 0.90f,
                 fitText(valueOrDash(row.second), infoInner.x + infoInner.w - valueX - 10.0f, 0.90f));
         }
-        y += 21.0f;
+        y += 19.0f;
         ++drawnRow;
     }
 
@@ -2765,11 +3053,18 @@ bool FrontendApp::TryProjectControlAt(float x, float y)
     const float margin = 14.0f;
     const SDL_FRect inner{content.x + margin + 4.0f, content.y + margin + 4.0f,
         content.w - margin * 2.0f - 8.0f, content.h - margin * 2.0f - 8.0f};
-    if (!projectPages_.empty() && projectPages_[projectPageIndex_].pageKey=="about" &&
-        x>=inner.x+22 && x<inner.x+232 && y>=inner.y+90 && y<inner.y+116)
+    if (!projectPages_.empty() && projectPages_[projectPageIndex_].pageKey=="about")
     {
-        ShellExecuteW(nullptr,L"open",L"https://github.com/bengtovepeltz-design/O2EM-NG",nullptr,nullptr,SW_SHOWNORMAL);
-        return true;
+        if (x>=inner.x+22 && x<inner.x+232 && y>=inner.y+90 && y<inner.y+116)
+        {
+            ShellExecuteW(nullptr,L"open",L"https://github.com/bengtovepeltz-design/O2EM-NG",nullptr,nullptr,SW_SHOWNORMAL);
+            return true;
+        }
+        if (x>=inner.x+240 && x<inner.x+490 && y>=inner.y+90 && y<inner.y+116)
+        {
+            OpenUserManual();
+            return true;
+        }
     }
     const float gap = 4.0f;
     const float width = (inner.w - 24.0f - gap * 5.0f) / 6.0f;
@@ -2832,7 +3127,7 @@ void FrontendApp::EditLibraryDescription()
         return;
 
     game->description = editedDescription;
-    if (!gameDatabase_.SaveUserMetadata(*game))
+    if (!gameDatabase_.SaveUserMetadata(*game, ConsoleMetadataWrite{}))
     {
         std::printf("O2EM-NG: failed to save Game Description for %s.\n",
             game->filename.c_str());
@@ -3032,6 +3327,8 @@ void FrontendApp::HandleMouseButtonUp(const SDL_MouseButtonEvent& event)
             case 1: SaveMetadataEdit(); break;
             case 2: CancelMetadataEdit(); break;
             case 3: DeleteGameDataForSelectedGame(); break;
+            case 4: ResetConsoleMetadataOverrides(); break;
+            case 5: ExportConsoleMetadata(); break;
             }
         }
         return;
@@ -3680,7 +3977,7 @@ void FrontendApp::SetSelectedGameUserRating(int rating)
     // unrelated values are not clobbered - they come from the same
     // authoritative GameInfo object the UI is showing. On failure the in-memory
     // value is rolled back so the UI never pretends an unsaved rating stuck.
-    if (!gameDatabase_.SaveUserMetadata(*game))
+    if (!gameDatabase_.SaveUserMetadata(*game, ConsoleMetadataWrite{}))
     {
         game->userRating = previous;
         std::printf("O2EM-NG: failed to save personal rating for %s.\n",
@@ -3794,11 +4091,17 @@ void FrontendApp::MoveMetadataSelection(int direction)
     if (metadataSelected_ >= MetadataFieldCount) metadataSelected_ = 0;
     int w=0,h=0; SDL_GetWindowSize(window_, &w, &h);
     const auto c = FrontendPanels_Calculate(w,h).rightContent;
-    const auto rows = MetadataGeometry({c.x+18,c.y+18,c.w-36,c.h-36}, MetadataFieldCount);
-    if (metadataSelected_ < metadataScroll_) metadataScroll_ = metadataSelected_;
-    if (metadataSelected_ >= metadataScroll_+rows.visible)
-        metadataScroll_ = metadataSelected_-rows.visible+1;
-    metadataScroll_ = (std::clamp)(metadataScroll_,0,rows.maxScroll);
+    const auto rows = MetadataGeometry({c.x+18,c.y+18,c.w-36,c.h-36});
+    float top = MetadataFieldTop(metadataSelected_);
+    const float bottom = top + kMetadataRowHeight;
+    // Keep the group caption visible when the first row of a group is selected.
+    if (metadataSelected_ == 1 || metadataSelected_ == 8 || metadataSelected_ == 14)
+        top -= kMetadataGroupHeight;
+    if (top < static_cast<float>(metadataScroll_))
+        metadataScroll_ = static_cast<int>(std::floor(top));
+    if (bottom > static_cast<float>(metadataScroll_) + rows.area.h)
+        metadataScroll_ = static_cast<int>(std::ceil(bottom - rows.area.h));
+    metadataScroll_ = (std::clamp)(metadataScroll_, 0, rows.maxScroll);
     redraw_ = true;
 }
 
@@ -3814,12 +4117,16 @@ std::string* FrontendApp::CurrentMetadataField()
     case 5: return &metadataWorkingCopy_.genre;
     case 6: return &metadataWorkingCopy_.players;
     case 7: return &metadataWorkingCopy_.controls;
-    case 8: return &metadataWorkingCopy_.voiceModule;
-    case 9: return &metadataWorkingCopy_.videopacPlus;
-    case 10: return &metadataWorkingCopy_.shortDescription;
-    case 11: return &metadataWorkingCopy_.description;
-    case 12: return &metadataWorkingCopy_.trivia;
-    case 13: return &metadataManualPath_;
+    case 8: return nullptr;  // The Voice Supported (Yes/No control)
+    case 9: return nullptr;  // Videopac+ (Yes/No control)
+    case 10: return nullptr; // G7000 Compatible (Yes/No control)
+    case 11: return nullptr; // G7400 Compatible (Yes/No control)
+    case 12: return nullptr; // Enhanced Plus Graphics (Yes/No control)
+    case 13: return nullptr; // ROM Edition / Region (compact choice)
+    case 14: return &metadataWorkingCopy_.shortDescription;
+    case 15: return &metadataWorkingCopy_.description;
+    case 16: return &metadataWorkingCopy_.trivia;
+    case 17: return &metadataManualPath_;
     default: return nullptr;
     }
 }
@@ -3828,8 +4135,9 @@ const char* FrontendApp::CurrentMetadataLabel() const
 {
     static const char* labels[MetadataFieldCount] = {
         "Catalog ID", "Title", "Year", "Publisher", "Developer", "Genre", "Players",
-        "Controls", "Voice Module", "Videopac+", "Short Description",
-        "Game Description", "Trivia / History", "Manual Path"
+        "Controls", "The Voice Supported", "Videopac+", "G7000 Compatible",
+        "G7400 Compatible", "Enhanced Plus Graphics", "ROM Edition / Region",
+        "Short Description", "Game Description", "Trivia / History", "Manual Path"
     };
     return labels[metadataSelected_];
 }
@@ -3845,6 +4153,12 @@ void FrontendApp::BeginMetadataEdit()
     metadataCaret_ = metadataWorkingCopy_.title.size();
     metadataEditMode_ = true;
     metadataTextInput_ = false;
+    metadataDirtyVideopacPlus_ = false;
+    metadataDirtyG7000_ = false;
+    metadataDirtyG7400_ = false;
+    metadataDirtyPlusGraphics_ = false;
+    metadataDirtyRomEdition_ = false;
+    metadataDirtyRegionOverride_ = false;
     redraw_ = true;
 }
 
@@ -3853,6 +4167,12 @@ void FrontendApp::CancelMetadataEdit()
     if (metadataTextInput_) SDL_StopTextInput(window_);
     metadataTextInput_ = false;
     metadataEditMode_ = false;
+    metadataDirtyVideopacPlus_ = false;
+    metadataDirtyG7000_ = false;
+    metadataDirtyG7400_ = false;
+    metadataDirtyPlusGraphics_ = false;
+    metadataDirtyRomEdition_ = false;
+    metadataDirtyRegionOverride_ = false;
     redraw_ = true;
 }
 
@@ -3971,7 +4291,21 @@ void FrontendApp::SaveMetadataEdit()
     const std::string canonicalFilename =
         CanonicalRomFilenameForCatalogId(metadataWorkingCopy_.catalogId);
 
-    if (!gameDatabase_.SaveUserMetadata(metadataWorkingCopy_))
+    ConsoleMetadataWrite consoleWrite;
+    consoleWrite.writeVideopacPlus = metadataDirtyVideopacPlus_;
+    consoleWrite.videopacPlus = metadataWorkingCopy_.videopacPlusState;
+    consoleWrite.writeG7000 = metadataDirtyG7000_;
+    consoleWrite.g7000 = metadataWorkingCopy_.compatibleG7000;
+    consoleWrite.writeG7400 = metadataDirtyG7400_;
+    consoleWrite.g7400 = metadataWorkingCopy_.compatibleG7400;
+    consoleWrite.writePlusGraphics = metadataDirtyPlusGraphics_;
+    consoleWrite.plusGraphics = metadataWorkingCopy_.enhancedPlusGraphics;
+    consoleWrite.writeRomEdition = metadataDirtyRomEdition_;
+    consoleWrite.romEdition = metadataWorkingCopy_.romEdition;
+    consoleWrite.writeRegionOverride = metadataDirtyRegionOverride_;
+    consoleWrite.regionOverride = metadataWorkingCopy_.regionOverride;
+
+    if (!gameDatabase_.SaveUserMetadata(metadataWorkingCopy_, consoleWrite))
     {
         std::printf("O2EM-NG: failed to save metadata for %s.\n", oldFilename.c_str());
         redraw_ = true;
@@ -4060,23 +4394,248 @@ void FrontendApp::SaveMetadataEdit()
 
     *game = metadataWorkingCopy_;
 
+    // A manually corrected compatibility rule must not leave an incompatible
+    // BIOS active. Switch only to a console the corrected data says is valid.
+    {
+        const ConsoleCompatibility savedCompatibility = ResolveConsoleCompatibility(*game);
+        const int selectedConsole = ConsoleForBiosFile(settings_.bios_file);
+        const ConsoleCompatibilityState selectedState = selectedConsole == ConsoleG7000
+            ? savedCompatibility.g7000
+            : (selectedConsole == ConsoleG7400
+                ? savedCompatibility.g7400
+                : ConsoleCompatibilityState::Unknown);
+        if (selectedState == ConsoleCompatibilityState::Incompatible)
+        {
+            if (savedCompatibility.preferred == ConsoleTarget::G7000)
+                ApplyConsoleBios(ConsoleG7000, false);
+            else if (savedCompatibility.preferred == ConsoleTarget::G7400)
+                ApplyConsoleBios(ConsoleG7400, false);
+        }
+    }
+
     if (renamed)
         metadataWorkingCopy_ = *game;
 
     collections_.Rebuild();
     metadataEditMode_ = false;
+    metadataDirtyVideopacPlus_ = false;
+    metadataDirtyG7000_ = false;
+    metadataDirtyG7400_ = false;
+    metadataDirtyPlusGraphics_ = false;
+    metadataDirtyRomEdition_ = false;
+    metadataDirtyRegionOverride_ = false;
     std::printf("O2EM-NG: metadata saved for %s.\n", game->filename.c_str());
+    redraw_ = true;
+}
+
+bool FrontendApp::IsConsoleMetadataField(int index) const noexcept
+{
+    // The Voice is presented in the same toggle group as the four console
+    // compatibility fields, but it is a separate metadata value.
+    return index >= 8 && index <= 12;
+}
+
+bool FrontendApp::IsRomEditionField(int index) const noexcept
+{
+    return index == 13;
+}
+
+int FrontendApp::EffectiveConsoleMetadataValue(int index) const
+{
+    const GameInfo* selected = GetSelectedGame();
+    const GameInfo& game = metadataEditMode_ || !selected
+        ? metadataWorkingCopy_ : *selected;
+    const ConsoleCompatibility compatibility = ResolveConsoleCompatibility(game);
+    switch (index)
+    {
+    case 8: // The Voice Supported
+        return VoiceModuleState(game.voiceModule);
+    case 9: // Videopac+ classification
+        return GameUsesPlusGraphics(game) ? 1 : 0;
+    case 10:
+        return compatibility.g7000 == ConsoleCompatibilityState::Compatible ? 1
+            : (compatibility.g7000 == ConsoleCompatibilityState::Incompatible ? 0 : -1);
+    case 11:
+        return compatibility.g7400 == ConsoleCompatibilityState::Compatible ? 1
+            : (compatibility.g7400 == ConsoleCompatibilityState::Incompatible ? 0 : -1);
+    case 12:
+        return compatibility.plusGraphics == ConsoleCompatibilityState::Compatible ? 1
+            : (compatibility.plusGraphics == ConsoleCompatibilityState::Incompatible ? 0 : -1);
+    default:
+        return -1;
+    }
+}
+
+int FrontendApp::EffectiveRomEditionValue() const
+{
+    return metadataWorkingCopy_.romEdition >= 0 &&
+           metadataWorkingCopy_.romEdition <= 3
+        ? metadataWorkingCopy_.romEdition : 0;
+}
+
+void FrontendApp::SetConsoleMetadataValue(int index, int value)
+{
+    if (!IsConsoleMetadataField(index) || (value != 0 && value != 1))
+        return;
+
+    // Clicking the value that is already shown must not create an override:
+    // the catalogue/ROM default already produces it.
+    if (EffectiveConsoleMetadataValue(index) == value)
+        return;
+
+    switch (index)
+    {
+    case 8:
+        // Reuse the existing voice_module column. Unknown legacy spellings
+        // remain untouched until the user explicitly chooses Yes or No.
+        metadataWorkingCopy_.voiceModule = value ? "Yes" : "No";
+        break;
+    case 9:
+        metadataWorkingCopy_.videopacPlusState = value;
+        metadataWorkingCopy_.videopacPlus = value ? "Yes" : "No";
+        metadataDirtyVideopacPlus_ = true;
+        break;
+    case 10:
+        metadataWorkingCopy_.compatibleG7000 = value;
+        metadataDirtyG7000_ = true;
+        break;
+    case 11:
+        metadataWorkingCopy_.compatibleG7400 = value;
+        metadataDirtyG7400_ = true;
+        break;
+    case 12:
+        metadataWorkingCopy_.enhancedPlusGraphics = value;
+        metadataDirtyPlusGraphics_ = true;
+        break;
+    default:
+        return;
+    }
+    redraw_ = true;
+}
+
+void FrontendApp::CycleRomEditionValue()
+{
+    const int current = EffectiveRomEditionValue();
+    metadataWorkingCopy_.romEdition = (current + 1) % 4;
+    metadataDirtyRomEdition_ = true;
+    redraw_ = true;
+}
+
+int FrontendApp::EffectiveRegionOverrideValue() const
+{
+    return metadataWorkingCopy_.regionOverride >= 0 &&
+           metadataWorkingCopy_.regionOverride <= 2
+        ? metadataWorkingCopy_.regionOverride : 0;
+}
+
+void FrontendApp::CycleRegionOverrideValue()
+{
+    const int current = EffectiveRegionOverrideValue();
+    metadataWorkingCopy_.regionOverride = (current + 1) % 3;
+    metadataDirtyRegionOverride_ = true;
+    redraw_ = true;
+}
+
+std::string FrontendApp::RegionOverrideDisplay(const GameInfo& game) const
+{
+    const bool g7400 = SelectedBiosConsole() == 2;
+    if (game.regionOverride == 2)
+        return g7400 ? "NTSC requested (G7400: PAL)" : "NTSC (Game Override)";
+    if (game.regionOverride == 1)
+        return "PAL (Game Override)";
+    std::string global = std::string("Global (") +
+        RegionModeToString(settings_.region_mode) + ")";
+    if (g7400 && settings_.region_mode != RegionMode::PAL)
+        global += " - G7400: PAL";
+    return global;
+}
+
+int FrontendApp::SelectedBiosConsole() const
+{
+    for (const InstalledBiosFile& bios : installedBiosDetails_)
+    {
+        if (_stricmp(bios.filename.c_str(), settings_.bios_file.c_str()) == 0)
+            return bios.console;
+    }
+    return 0;
+}
+
+void FrontendApp::ResetConsoleMetadataOverrides()
+{
+    metadataWorkingCopy_.videopacPlusState = -1;
+    const bool fallbackPlus = metadataWorkingCopy_.rom.info.plus ||
+        (!metadataWorkingCopy_.catalogId.empty() &&
+         metadataWorkingCopy_.catalogId.back() == '+');
+    metadataWorkingCopy_.videopacPlus = fallbackPlus ? "Yes" : "No";
+    metadataWorkingCopy_.compatibleG7000 = -1;
+    metadataWorkingCopy_.compatibleG7400 = -1;
+    metadataWorkingCopy_.enhancedPlusGraphics = -1;
+    metadataWorkingCopy_.regionOverride = 0;
+    metadataDirtyVideopacPlus_ = true;
+    metadataDirtyG7000_ = true;
+    metadataDirtyG7400_ = true;
+    metadataDirtyPlusGraphics_ = true;
+    metadataDirtyRegionOverride_ = true;
+    // The Voice metadata and ROM Edition are user catalogue fields, not
+    // console compatibility overrides; RESET COMPAT. deliberately leaves them.
+    // The per-game launch region is an emulation request, so it returns to
+    // Global here as well.
+    redraw_ = true;
+}
+
+void FrontendApp::ExportConsoleMetadata()
+{
+    const std::filesystem::path path =
+        gameDatabase_.BasePath() / "GAMEDATA" / "console_overrides.csv";
+    const std::size_t count = gameDatabase_.ExportConsoleMetadataOverrides(path);
+
+    HWND owner = nullptr;
+    if (window_)
+    {
+        owner = static_cast<HWND>(SDL_GetPointerProperty(
+            SDL_GetWindowProperties(window_),
+            SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
+    }
+    if (count == 0)
+    {
+        MessageBoxA(owner,
+            "No saved compatibility overrides were found.\n\n"
+            "Edit and save a game first, then export again.",
+            "O2EM-NG - Export compatibility", MB_OK | MB_ICONINFORMATION);
+        return;
+    }
+
+    const std::string message =
+        "Exported " + std::to_string(count) + " console-compatibility override" +
+        (count == 1 ? "" : "s") + " to:\n\n" + path.string() +
+        "\n\nThis file is read-only catalogue/QA data and can be merged into "
+        "the catalogue shipped with a later release.";
+    MessageBoxA(owner, message.c_str(),
+        "O2EM-NG - Export compatibility", MB_OK | MB_ICONINFORMATION);
+    importStatus_ = "Compatibility overrides exported: " + path.filename().string();
     redraw_ = true;
 }
 
 bool FrontendApp::IsLongMetadataField() const noexcept
 {
-    return metadataSelected_ >= 10 && metadataSelected_ <= 12;
+    return metadataSelected_ >= 14 && metadataSelected_ <= 16;
 }
 
 void FrontendApp::EditCurrentMetadataField()
 {
     if (!metadataEditMode_) return;
+
+    if (IsConsoleMetadataField(metadataSelected_))
+    {
+        const int effective = EffectiveConsoleMetadataValue(metadataSelected_);
+        SetConsoleMetadataValue(metadataSelected_, effective == 1 ? 0 : 1);
+        return;
+    }
+    if (IsRomEditionField(metadataSelected_))
+    {
+        CycleRomEditionValue();
+        return;
+    }
 
     std::string* field = CurrentMetadataField();
     if (!field) return;
@@ -4099,6 +4658,8 @@ void FrontendApp::EditCurrentMetadataField()
 void FrontendApp::ToggleMetadataTextInput()
 {
     if (!metadataEditMode_) return;
+    if (IsConsoleMetadataField(metadataSelected_) ||
+        IsRomEditionField(metadataSelected_)) return;
     metadataTextInput_ = !metadataTextInput_;
     if (metadataTextInput_)
     {
@@ -4126,6 +4687,12 @@ SDL_FRect FrontendApp::MetadataButtonRect(const SDL_FRect& inner, int index) con
     case 3:
         // DELETE GAME DATA (view mode, bottom left).
         return {inner.x + 24.0f, buttonY, 168.0f, buttonH};
+    case 4:
+        // RESET COMPAT. (edit mode): clears the four console overrides.
+        return {inner.x + 240.0f, buttonY, 170.0f, buttonH};
+    case 5:
+        // EXPORT COMPAT. (view mode): safe CSV export for the next release.
+        return {inner.x + 210.0f, buttonY, 180.0f, buttonH};
     default:
         return {inner.x + 132.0f, buttonY, 96.0f, buttonH};
     }
@@ -4198,6 +4765,40 @@ void FrontendApp::OpenSelectedManual()
     ShellExecuteW(nullptr, L"open", game->manual.wstring().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
 }
 
+void FrontendApp::OpenUserManual()
+{
+    // The application manual ships at Docs/O2EM-NG_User_Manual.pdf beside
+    // O2EM-NG.exe. Resolve it relative to the executable directory and open
+    // the local PDF with the Windows default PDF viewer; no internet is used.
+    std::error_code error;
+    std::filesystem::path manual = std::filesystem::absolute(
+        importManager_.BasePath() / "Docs" / "O2EM-NG_User_Manual.pdf", error);
+    if (error)
+        manual = importManager_.BasePath() / "Docs" / "O2EM-NG_User_Manual.pdf";
+    error.clear();
+    if (!std::filesystem::is_regular_file(manual, error) || error)
+    {
+        const std::wstring message =
+            L"The O2EM-NG User Manual could not be found at:\n\n" +
+            manual.wstring() +
+            L"\n\nReinstall O2EM-NG or place the manual at this location.";
+        MessageBoxW(nullptr, message.c_str(),
+            L"O2EM-NG - User Manual not found", MB_OK | MB_ICONWARNING);
+        return;
+    }
+    const HINSTANCE result = ShellExecuteW(nullptr, L"open",
+        manual.wstring().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    if (reinterpret_cast<INT_PTR>(result) <= 32)
+    {
+        const std::wstring message =
+            L"The O2EM-NG User Manual could not be opened in the default PDF viewer:\n\n" +
+            manual.wstring() +
+            L"\n\nCheck that a PDF viewer is installed and associated with .pdf files.";
+        MessageBoxW(nullptr, message.c_str(),
+            L"O2EM-NG - Could not open User Manual", MB_OK | MB_ICONERROR);
+    }
+}
+
 bool FrontendApp::TryActivateManualAt(float x, float y)
 {
     int w=0,h=0; SDL_GetWindowSize(window_, &w, &h);
@@ -4220,7 +4821,7 @@ bool FrontendApp::TryMetadataControlAt(float x, float y)
         // (Win95 push button). Same frame/inner math as DrawGameInformationTab
         // (margin 14 + 4).
         const SDL_FRect inner{c.x + 18.0f, c.y + 18.0f, c.w - 36.0f, c.h - 36.0f};
-        for (const int index : {3, 0})
+        for (const int index : {3, 5, 0})
         {
             const SDL_FRect button = MetadataButtonRect(inner, index);
             if (x >= button.x && x < button.x + button.w &&
@@ -4234,17 +4835,88 @@ bool FrontendApp::TryMetadataControlAt(float x, float y)
         return false;
     }
     const SDL_FRect inner{c.x+18,c.y+18,c.w-36,c.h-36};
-    const auto rows = MetadataGeometry(inner, MetadataFieldCount);
+    const auto rows = MetadataGeometry(inner);
     metadataScroll_ = (std::clamp)(metadataScroll_, 0, rows.maxScroll);
-    if (x >= rows.area.x && x < rows.area.x+rows.area.w &&
-        y >= rows.area.y && y < rows.area.y+rows.visible*29.0f)
+
+    // Yes/No controls for The Voice and the four console fields. They sit
+    // inside their row, so they must be tested before the generic row hit test.
+    for (int slot = 0; slot < 5; ++slot)
     {
-        const int field = metadataScroll_ + static_cast<int>((y-rows.area.y)/29.0f);
-        if (field < MetadataFieldCount)
+        if (!metadataToggleDrawn_[slot])
+            continue;
+        const int field = 8 + slot;
+        if (y >= metadataYesRect_[slot].y && y < metadataYesRect_[slot].y + metadataYesRect_[slot].h)
         {
+            if (x >= metadataYesRect_[slot].x && x < metadataYesRect_[slot].x + metadataYesRect_[slot].w)
+            {
+                if (metadataTextInput_) { SDL_StopTextInput(window_); metadataTextInput_ = false; }
+                metadataSelected_ = field;
+                SetConsoleMetadataValue(field, 1);
+                return true;
+            }
+            if (x >= metadataNoRect_[slot].x && x < metadataNoRect_[slot].x + metadataNoRect_[slot].w)
+            {
+                if (metadataTextInput_) { SDL_StopTextInput(window_); metadataTextInput_ = false; }
+                metadataSelected_ = field;
+                SetConsoleMetadataValue(field, 0);
+                return true;
+            }
+        }
+    }
+
+    if (metadataRomEditionDrawn_ &&
+        x >= metadataRomEditionRect_.x &&
+        x < metadataRomEditionRect_.x + metadataRomEditionRect_.w &&
+        y >= metadataRomEditionRect_.y &&
+        y < metadataRomEditionRect_.y + metadataRomEditionRect_.h)
+    {
+        if (metadataTextInput_) { SDL_StopTextInput(window_); metadataTextInput_ = false; }
+        metadataSelected_ = 13;
+        CycleRomEditionValue();
+        return true;
+    }
+
+    if (metadataRegionOverrideDrawn_ &&
+        x >= metadataRegionOverrideRect_.x &&
+        x < metadataRegionOverrideRect_.x + metadataRegionOverrideRect_.w &&
+        y >= metadataRegionOverrideRect_.y &&
+        y < metadataRegionOverrideRect_.y + metadataRegionOverrideRect_.h)
+    {
+        if (metadataTextInput_) { SDL_StopTextInput(window_); metadataTextInput_ = false; }
+        metadataSelected_ = 13;
+        CycleRegionOverrideValue();
+        return true;
+    }
+
+    if (metadataResetDrawn_ &&
+        x >= metadataResetRect_.x && x < metadataResetRect_.x + metadataResetRect_.w &&
+        y >= metadataResetRect_.y && y < metadataResetRect_.y + metadataResetRect_.h)
+    {
+        metadataButtonPressed_ = 4;
+        redraw_ = true;
+        return true;
+    }
+
+    if (x >= rows.area.x && x < rows.area.x+rows.area.w &&
+        y >= rows.area.y && y < rows.area.y+rows.area.h)
+    {
+        for (int field = 0; field < MetadataFieldCount; ++field)
+        {
+            const float top = rows.area.y + MetadataFieldTop(field) -
+                static_cast<float>(metadataScroll_);
+            if (y < top || y >= top + kMetadataRowHeight)
+                continue;
             metadataSelected_ = field;
+            // Toggle/choice fields are changed by their own controls (or
+            // ENTER), not by clicking anywhere in the row.
+            if (!IsConsoleMetadataField(field) && !IsRomEditionField(field))
+                EditCurrentMetadataField();
+            else if (metadataTextInput_)
+            {
+                SDL_StopTextInput(window_);
+                metadataTextInput_ = false;
+            }
             redraw_=true;
-            EditCurrentMetadataField();
             return true;
         }
     }
@@ -4263,6 +4935,17 @@ bool FrontendApp::TryMetadataControlAt(float x, float y)
                 return true;
             }
         }
+        // RESET COMPAT. is a push button too.
+        {
+            const SDL_FRect button = MetadataButtonRect(inner, 4);
+            if (x >= button.x && x < button.x + button.w &&
+                y >= button.y && y < button.y + button.h)
+            {
+                metadataButtonPressed_ = 4;
+                redraw_ = true;
+                return true;
+            }
+        }
     }
     return false;
 }
@@ -4272,7 +4955,29 @@ bool FrontendApp::TryMetadataControlAt(float x, float y)
 void FrontendApp::RefreshInstalledBiosFiles(bool preserveSelection)
 {
     installedBiosFiles_.clear();
+    installedBiosDetails_.clear();
     const std::filesystem::path folder = importManager_.BasePath() / "BIOS";
+
+    // Classify a 1024-byte console BIOS with the same CRC the emulator uses
+    // to choose the machine family. Expansion-module firmware and unknown
+    // images stay 0 (other) and are never offered as G7000/G7400 BIOS files.
+    const auto classifyBios = [](const std::filesystem::path& path) -> int
+    {
+        std::ifstream file(path, std::ios::binary);
+        if (!file)
+            return ConsoleNone;
+        std::uint8_t bytes[1024]{};
+        file.read(reinterpret_cast<char*>(bytes), sizeof(bytes));
+        if (file.gcount() != static_cast<std::streamsize>(sizeof(bytes)))
+            return ConsoleNone;
+        switch (crc32_buf(bytes, sizeof(bytes)))
+        {
+        case 0x8016A315u: return ConsoleG7000;
+        case 0xE20A9F41u: return ConsoleG7400;
+        default: return ConsoleNone;
+        }
+    };
+
     std::error_code error;
     if (std::filesystem::is_directory(folder, error) && !error)
     {
@@ -4295,20 +5000,24 @@ void FrontendApp::RefreshInstalledBiosFiles(bool preserveSelection)
                 if (lowerName.rfind("c7010_", 0) == 0 || lowerName.rfind("c7420_", 0) == 0)
                     continue;
 
-                installedBiosFiles_.push_back(filename);
+                installedBiosDetails_.push_back(
+                    InstalledBiosFile{filename, classifyBios(entry.path())});
             }
         }
     }
-    std::stable_sort(installedBiosFiles_.begin(), installedBiosFiles_.end(),
-        [](const std::string& a, const std::string& b)
+    std::stable_sort(installedBiosDetails_.begin(), installedBiosDetails_.end(),
+        [](const InstalledBiosFile& a, const InstalledBiosFile& b)
         {
-            std::string lowerA = a, lowerB = b;
+            std::string lowerA = a.filename, lowerB = b.filename;
             std::transform(lowerA.begin(), lowerA.end(), lowerA.begin(),
                 [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
             std::transform(lowerB.begin(), lowerB.end(), lowerB.begin(),
                 [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
             return lowerA < lowerB;
         });
+    installedBiosFiles_.reserve(installedBiosDetails_.size());
+    for (const InstalledBiosFile& bios : installedBiosDetails_)
+        installedBiosFiles_.push_back(bios.filename);
 
     const bool currentExists = std::find(installedBiosFiles_.begin(),
         installedBiosFiles_.end(), settings_.bios_file) != installedBiosFiles_.end();
@@ -4336,6 +5045,250 @@ bool FrontendApp::SelectedBiosExists() const noexcept
     return !settings_.bios_file.empty() &&
         std::find(installedBiosFiles_.begin(), installedBiosFiles_.end(),
             settings_.bios_file) != installedBiosFiles_.end();
+}
+
+void FrontendApp::RefreshVoiceSampleCount()
+{
+    voiceSampleCount_ = 0;
+    const std::filesystem::path folder = importManager_.BasePath() / "Voice";
+    std::error_code error;
+    if (!std::filesystem::is_directory(folder, error) || error)
+        return;
+    for (const auto& entry : std::filesystem::directory_iterator(folder, error))
+    {
+        if (error) break;
+        if (!entry.is_regular_file(error) || error) { error.clear(); continue; }
+        std::string extension = entry.path().extension().string();
+        std::transform(extension.begin(), extension.end(), extension.begin(),
+            [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        if (extension == ".wav")
+            ++voiceSampleCount_;
+    }
+}
+
+int FrontendApp::ConsoleForBiosFile(const std::string& filename) const noexcept
+{
+    if (filename.empty())
+        return ConsoleNone;
+    for (const InstalledBiosFile& bios : installedBiosDetails_)
+    {
+        if (bios.filename == filename)
+            return bios.console;
+    }
+    return ConsoleNone;
+}
+
+std::string FrontendApp::FindInstalledBiosForConsole(int console) const
+{
+    const char* canonical = console == ConsoleG7000 ? "g7000.bin"
+        : (console == ConsoleG7400 ? "g7400.bin" : "");
+    if (*canonical)
+    {
+        for (const InstalledBiosFile& bios : installedBiosDetails_)
+        {
+            std::string lower = bios.filename;
+            std::transform(lower.begin(), lower.end(), lower.begin(),
+                [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            if (lower == canonical)
+                return bios.filename;
+        }
+    }
+    for (const InstalledBiosFile& bios : installedBiosDetails_)
+    {
+        if (bios.console == console)
+            return bios.filename;
+    }
+    return {};
+}
+
+bool FrontendApp::ApplyConsoleBios(int console, bool userInitiated)
+{
+    if (console != ConsoleG7000 && console != ConsoleG7400)
+        return false;
+
+    const ConsoleTarget target = console == ConsoleG7000
+        ? ConsoleTarget::G7000 : ConsoleTarget::G7400;
+    const std::string file = FindInstalledBiosForConsole(console);
+    if (file.empty())
+    {
+        consoleBiosMessage_ = std::string(ConsoleTargetName(target)) +
+            " BIOS is not installed.";
+        consoleBiosMessageConsole_ = console;
+        std::printf("O2EM-NG: %s BIOS requested but not installed; active BIOS unchanged (%s).\n",
+            ConsoleTargetName(target), settings_.bios_file.c_str());
+        std::fflush(stdout);
+        if (userInitiated)
+            ShowMissingConsoleBios(console);
+        redraw_ = true;
+        return false;
+    }
+
+    if (settings_.bios_file != file)
+    {
+        settings_.bios_file = file;
+        SaveSettings(settingsPath_, settings_);
+        std::printf("O2EM-NG: compatibility selection -> BIOS %s (%s)\n",
+            file.c_str(), ConsoleTargetName(target));
+        std::fflush(stdout);
+    }
+    consoleBiosMessage_.clear();
+    consoleBiosMessageConsole_ = 0;
+    openDropdown_ = -1;
+    redraw_ = true;
+    return true;
+}
+
+void FrontendApp::SyncConsoleBiosForSelectedGame()
+{
+    const GameInfo* game = GetSelectedGame();
+    if (!game)
+    {
+        lastConsoleDefaultFilename_.clear();
+        consoleDefaultInitialized_ = false;
+        return;
+    }
+
+    // The persisted BIOS is authoritative at startup. Defaults are applied
+    // only when the user actually marks a different game.
+    if (!consoleDefaultInitialized_)
+    {
+        lastConsoleDefaultFilename_ = game->filename;
+        consoleDefaultInitialized_ = true;
+        return;
+    }
+    if (game->filename == lastConsoleDefaultFilename_)
+        return;
+
+    lastConsoleDefaultFilename_ = game->filename;
+    consoleBiosMessage_.clear();
+    consoleBiosMessageConsole_ = 0;
+
+    const ConsoleCompatibility compatibility = ResolveConsoleCompatibility(*game);
+    if (compatibility.preferred == ConsoleTarget::None)
+    {
+        std::printf("O2EM-NG: no verified G7000/G7400 default for %s; BIOS unchanged (%s).\n",
+            game->filename.c_str(), settings_.bios_file.c_str());
+        std::fflush(stdout);
+        return;
+    }
+
+    const int console = compatibility.preferred == ConsoleTarget::G7000
+        ? ConsoleG7000 : ConsoleG7400;
+    const std::string file = FindInstalledBiosForConsole(console);
+    if (file.empty())
+    {
+        consoleBiosMessage_ = std::string(ConsoleTargetName(compatibility.preferred)) +
+            " BIOS is not installed.";
+        consoleBiosMessageConsole_ = console;
+        std::printf("O2EM-NG: default BIOS for %s is %s but it is not installed; BIOS unchanged (%s).\n",
+            game->filename.c_str(), ConsoleTargetName(compatibility.preferred),
+            settings_.bios_file.c_str());
+        std::fflush(stdout);
+        redraw_ = true;
+        return;
+    }
+
+    if (settings_.bios_file != file)
+    {
+        settings_.bios_file = file;
+        SaveSettings(settingsPath_, settings_);
+        std::printf("O2EM-NG: default BIOS for %s -> %s (%s)\n",
+            game->filename.c_str(), file.c_str(),
+            ConsoleTargetName(compatibility.preferred));
+        std::fflush(stdout);
+    }
+}
+
+std::string FrontendApp::ConsoleSelectionNote(const GameInfo& game) const
+{
+    const ConsoleCompatibility compatibility = ResolveConsoleCompatibility(game);
+    const int selectedConsole = ConsoleForBiosFile(settings_.bios_file);
+
+    if (!consoleBiosMessage_.empty() && selectedConsole != consoleBiosMessageConsole_)
+        return consoleBiosMessage_;
+
+    if (!game.graphicsNote.empty() && game.enhancedPlusGraphics < 0)
+        return game.graphicsNote;
+
+    if (selectedConsole == ConsoleNone)
+    {
+        if (settings_.bios_file.empty())
+            return "No G7000/G7400 BIOS selected.";
+        return "Selected BIOS is not a G7000/G7400 console BIOS.";
+    }
+
+    if (selectedConsole == ConsoleG7000)
+    {
+        if (compatibility.g7000 == ConsoleCompatibilityState::Incompatible)
+            return "G7000 BIOS - requires G7400.";
+        if (compatibility.g7000 == ConsoleCompatibilityState::Unknown)
+            return "G7000 BIOS - compatibility not verified.";
+        return "G7000 BIOS selected - standard graphics.";
+    }
+
+    if (compatibility.g7400 == ConsoleCompatibilityState::Incompatible)
+        return "G7400 BIOS - requires G7000.";
+    if (compatibility.g7400 == ConsoleCompatibilityState::Unknown)
+        return "G7400 BIOS - compatibility not verified.";
+    if (compatibility.g7000 == ConsoleCompatibilityState::Incompatible)
+        return "This game requires G7400.";
+    if (compatibility.plusGraphics == ConsoleCompatibilityState::Compatible)
+        return "G7400 BIOS selected - enhanced Plus graphics.";
+    if (compatibility.plusGraphics == ConsoleCompatibilityState::Incompatible)
+        return "G7400 BIOS selected - standard graphics.";
+    return "G7400 BIOS selected - graphics unverified.";
+}
+
+void FrontendApp::ShowMissingConsoleBios(int console)
+{
+    const char* name = console == ConsoleG7000 ? "G7000"
+        : (console == ConsoleG7400 ? "G7400" : "G7000/G7400");
+    const std::string message = std::string(
+        "The ") + name + " BIOS is not installed.\n\n"
+        "Import " + name + ".bin in Import Center > BIOS, then select " +
+        name + " again.\n\nThe active BIOS has not been changed.";
+    HWND owner = nullptr;
+    if (window_)
+    {
+        owner = static_cast<HWND>(SDL_GetPointerProperty(
+            SDL_GetWindowProperties(window_),
+            SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
+    }
+    MessageBoxA(owner, message.c_str(),
+        (std::string("O2EM-NG - ") + name + " BIOS required").c_str(),
+        MB_OK | MB_ICONINFORMATION);
+}
+
+bool FrontendApp::TryLibraryCompatibilityAt(float x, float y)
+{
+    if (!consoleCompatibilityDrawn_)
+        return false;
+    const GameInfo* game = GetSelectedGame();
+    if (!game)
+        return false;
+
+    const auto contains = [x, y](const SDL_FRect& rect)
+    {
+        return x >= rect.x && x < rect.x + rect.w &&
+               y >= rect.y && y < rect.y + rect.h;
+    };
+
+    const ConsoleCompatibility compatibility = ResolveConsoleCompatibility(*game);
+    for (int i = 0; i < 2; ++i)
+    {
+        if (!contains(consoleCompatibilityRects_[i]))
+            continue;
+
+        const int console = i == 0 ? ConsoleG7000 : ConsoleG7400;
+        const ConsoleCompatibilityState state = i == 0
+            ? compatibility.g7000 : compatibility.g7400;
+        // Only a compatible box is selectable. Incompatible and unknown
+        // boxes still consume the click so nothing behind them activates.
+        if (state == ConsoleCompatibilityState::Compatible)
+            ApplyConsoleBios(console, true);
+        return true;
+    }
+    return false;
 }
 
 void FrontendApp::RefreshSelectedGameAssets(GameInfo& game)
@@ -4709,7 +5662,7 @@ void FrontendApp::DrawGameInformationTab(const SDL_FRect& content)
         renderer_,
         inner.x + 20.0f,
         inner.y + 16.0f,
-        1.6f,
+        1.55f,
         metadataEditMode_ ? "EDIT GAME DATA" : "GAME DATA");
 
     const std::string idText = !source->catalogId.empty()
@@ -4718,18 +5671,15 @@ void FrontendApp::DrawGameInformationTab(const SDL_FRect& content)
             ? (source->videopacNumber < 10 ? "0" + std::to_string(source->videopacNumber) : std::to_string(source->videopacNumber))
             : "-");
 
-    DrawText(
-        renderer_,
-        inner.x + 24.0f,
-        inner.y + 48.0f,
-        1.1f,
-        "Videopac No.: " + idText);
-    DrawText(
-        renderer_,
-        inner.x + 24.0f,
-        inner.y + 69.0f,
-        1.0f,
-        "ROM File:     " + source->filename);
+    // Read-only identity + resolved cover information. Database ID is the real
+    // SQLite primary key; Box Art File/Full path come from the path AssetManager
+    // actually resolved for this entry (never re-derived from the ROM number).
+    const std::string databaseIdText = source->databaseId > 0
+        ? std::to_string(source->databaseId) : std::string("-");
+    const std::string boxArtName = source->boxArt.empty()
+        ? std::string("Not found") : source->boxArt.filename().string();
+    const std::string boxArtPath = source->boxArt.empty()
+        ? std::string("Not found") : source->boxArt.string();
 
     const std::string values[MetadataFieldCount] = {
         source->catalogId,
@@ -4740,8 +5690,12 @@ void FrontendApp::DrawGameInformationTab(const SDL_FRect& content)
         source->genre,
         source->players,
         source->controls,
-        source->voiceModule,
-        source->videopacPlus,
+        std::string(), // The Voice Supported (Yes/No control)
+        std::string(), // Videopac+ (Yes/No control)
+        std::string(), // G7000 Compatible (Yes/No control)
+        std::string(), // G7400 Compatible (Yes/No control)
+        std::string(), // Enhanced Plus Graphics (Yes/No control)
+        std::string(), // ROM Edition / Region (compact choice)
         source->shortDescription,
         source->description,
         source->trivia,
@@ -4750,85 +5704,321 @@ void FrontendApp::DrawGameInformationTab(const SDL_FRect& content)
 
     static const char* labels[MetadataFieldCount] = {
         "Catalog ID", "Title", "Year", "Publisher", "Developer", "Genre", "Players",
-        "Controls", "Voice Module", "Videopac+",
+        "Controls", "The Voice Supported", "Videopac+", "G7000 Compatible",
+        "G7400 Compatible", "Enhanced Plus Graphics", "ROM Edition / Region",
         "Short Description", "Game Description", "Trivia / History", "Manual Path"
     };
 
-    const auto rows = MetadataGeometry(inner, MetadataFieldCount);
-    metadataScroll_ = (std::clamp)(metadataScroll_, 0, rows.maxScroll);
-    const float rowStep = 29.0f;
-    float y = rows.area.y + 4.0f;
-    for (int index = metadataScroll_; index < MetadataFieldCount &&
-         index < metadataScroll_ + rows.visible; ++index)
+    const auto fitToWidth = [](const std::string& value, float width, float scale)
     {
-        if (metadataEditMode_ && index == metadataSelected_)
+        const std::size_t maximumCharacters = static_cast<std::size_t>(
+            (std::max)(1.0f, width) / (8.0f * scale));
+        if (value.size() <= maximumCharacters)
+            return value;
+        if (maximumCharacters <= 3)
+            return value.substr(0, maximumCharacters);
+        return value.substr(0, maximumCharacters - 3) + "...";
+    };
+
+    const auto drawGroupCaption = [&](float top, const char* caption)
+    {
+        Win95Theme::SetRenderColor(renderer_, Win95Theme::ActiveTitle);
+        constexpr float captionScale = 0.80f;
+        if (!UiFont_DrawTextBold(renderer_, inner.x + 24.0f, top + 3.0f,
+                16.5f * captionScale, caption))
+            DrawText(renderer_, inner.x + 24.0f, top + 3.0f,
+                captionScale, caption);
+        float textW = 0.0f;
+        float textH = 0.0f;
+        if (UiFont_MeasureText(16.5f * captionScale, caption, &textW, &textH))
         {
-            Win95Theme::SetRenderColor(renderer_, Win95Theme::SelectedItem);
-            const SDL_FRect highlight{
-                inner.x + 14.0f,
-                y - 4.0f,
-                inner.w - 28.0f,
-                rowStep - 1.0f
-            };
-            SDL_RenderFillRect(renderer_, &highlight);
+            const float lineX = inner.x + 24.0f + textW + 10.0f;
+            const float lineY = top + 11.0f;
+            const float lineRight = inner.x + inner.w - 24.0f;
+            if (lineX < lineRight)
+            {
+                SDL_SetRenderDrawColor(renderer_, 172, 184, 200, 255);
+                SDL_RenderLine(renderer_, lineX, lineY, lineRight, lineY);
+            }
+        }
+        Win95Theme::SetRenderColor(renderer_, Win95Theme::WindowText);
+    };
+
+    const auto drawToggleButton = [&](const SDL_FRect& rect, const char* label,
+        bool active)
+    {
+        if (active)
+        {
+            Win95Theme::SetRenderColor(renderer_, Win95Theme::Window);
+            SDL_RenderFillRect(renderer_, &rect);
+            SDL_SetRenderDrawColor(renderer_, 0, 0, 128, 255);
+            const SDL_FRect fill{rect.x + 2.0f, rect.y + 2.0f,
+                rect.w - 4.0f, rect.h - 4.0f};
+            SDL_RenderFillRect(renderer_, &fill);
             SDL_SetRenderDrawColor(renderer_, 255, 255, 255, 255);
         }
         else
         {
+            Win95Theme::SetRenderColor(renderer_, Win95Theme::Face);
+            SDL_RenderFillRect(renderer_, &rect);
+            Win95Theme::SetRenderColor(renderer_, Win95Theme::Highlight);
+            SDL_RenderLine(renderer_, rect.x, rect.y,
+                rect.x + rect.w - 1.0f, rect.y);
+            SDL_RenderLine(renderer_, rect.x, rect.y,
+                rect.x, rect.y + rect.h - 1.0f);
+            Win95Theme::SetRenderColor(renderer_, Win95Theme::Shadow);
+            SDL_RenderLine(renderer_, rect.x, rect.y + rect.h - 1.0f,
+                rect.x + rect.w - 1.0f, rect.y + rect.h - 1.0f);
+            SDL_RenderLine(renderer_, rect.x + rect.w - 1.0f, rect.y,
+                rect.x + rect.w - 1.0f, rect.y + rect.h - 1.0f);
             Win95Theme::SetRenderColor(renderer_, Win95Theme::WindowText);
         }
 
-        std::string value = values[index].empty() ? "-" : values[index];
-        const std::size_t maximumLength = inner.w > 650.0f ? 82u : 58u;
-        if (value.size() > maximumLength)
-            value = value.substr(0, maximumLength - 3) + "...";
+        float textW = 0.0f;
+        float textH = 0.0f;
+        constexpr float kButtonTextScale = 0.82f;
+        const bool measured = UiFont_MeasureText(16.5f * kButtonTextScale,
+            label, &textW, &textH);
+        const float x = measured
+            ? rect.x + (rect.w - textW) * 0.5f
+            : rect.x + 6.0f;
+        const float yText = measured
+            ? rect.y + (rect.h - textH) * 0.5f
+            : rect.y + 3.0f;
+        DrawText(renderer_, x, yText, kButtonTextScale, label);
+    };
 
-        const float rowScale = rowStep < 22.0f ? 0.9f : 1.0f;
-        DrawText(
-            renderer_,
-            inner.x + 24.0f,
-            y,
-            rowScale,
-            std::string(labels[index]) + ": " + value);
+    for (int slot = 0; slot < 5; ++slot)
+        metadataToggleDrawn_[slot] = false;
+    metadataRomEditionDrawn_ = false;
+    metadataRegionOverrideDrawn_ = false;
+    metadataResetDrawn_ = false;
+    metadataExportDrawn_ = false;
 
-        if (metadataTextInput_ && index == metadataSelected_)
-        {
-            const std::size_t shownCaret = (std::min)(metadataCaret_, value.size());
-            const std::size_t prefixCharacters = std::string(labels[index]).size() + 2u;
-            const float caretX = inner.x + 24.0f +
-                8.0f * rowScale * static_cast<float>(prefixCharacters + shownCaret);
-            SDL_SetRenderDrawColor(renderer_, 255, 255, 255, 255);
-            SDL_RenderLine(renderer_, caretX, y - 2.0f, caretX, y + 15.0f * rowScale);
-            SDL_RenderLine(renderer_, caretX + 1.0f, y - 2.0f, caretX + 1.0f, y + 15.0f * rowScale);
-        }
-        y += rowStep;
+    const auto rows = MetadataGeometry(inner);
+    metadataScroll_ = (std::clamp)(metadataScroll_, 0, rows.maxScroll);
+
+    // ---- Fixed GAME IDENTITY block -------------------------------------
+    drawGroupCaption(inner.y + 46.0f, "GAME IDENTITY");
+    const float identityLabelX = inner.x + 24.0f;
+    const float identityValueX = identityLabelX + 104.0f;
+    const float identityRight = inner.x + inner.w - 24.0f;
+    const auto identityLine = [&](float y, const char* label,
+        const std::string& value, float scale)
+    {
+        Win95Theme::SetRenderColor(renderer_, Win95Theme::ActiveTitle);
+        DrawText(renderer_, identityLabelX, y, 0.84f, label);
+        Win95Theme::SetRenderColor(renderer_, Win95Theme::WindowText);
+        DrawText(renderer_, identityValueX, y, scale,
+            fitToWidth(value, identityRight - identityValueX, scale));
+    };
+    identityLine(inner.y + 64.0f, "Database ID:", databaseIdText, 0.84f);
+    {
+        const float columnX = inner.x + (std::max)(340.0f, inner.w * 0.42f);
+        Win95Theme::SetRenderColor(renderer_, Win95Theme::ActiveTitle);
+        DrawText(renderer_, columnX, inner.y + 64.0f, 0.84f, "Videopac No.:");
+        Win95Theme::SetRenderColor(renderer_, Win95Theme::WindowText);
+        DrawText(renderer_, columnX + 104.0f, inner.y + 64.0f, 0.84f,
+            fitToWidth(idText, identityRight - (columnX + 104.0f), 0.84f));
     }
+    identityLine(inner.y + 82.0f, "ROM File:", source->filename, 0.84f);
+    identityLine(inner.y + 100.0f, "Box Art File:", boxArtName, 0.84f);
+    {
+        Win95Theme::SetRenderColor(renderer_, Win95Theme::ActiveTitle);
+        DrawText(renderer_, identityLabelX, inner.y + 118.0f, 0.68f, "Full path:");
+        Win95Theme::SetRenderColor(renderer_, Win95Theme::WindowText);
+        const float pathX = identityLabelX + 74.0f;
+        DrawText(renderer_, pathX, inner.y + 118.0f, 0.68f,
+            fitToWidth(boxArtPath, identityRight - pathX, 0.68f));
+    }
+
+    // ---- Scrollable grouped metadata ----------------------------------
+    const float labelX = inner.x + 24.0f;
+    const float valueX = inner.x + 220.0f;
+    const float valueRight = inner.x + inner.w - 24.0f;
+    const float valueWidth = valueRight - valueX;
+
+    const SDL_Rect clipRect{
+        static_cast<int>(rows.area.x), static_cast<int>(rows.area.y),
+        static_cast<int>(rows.area.w), static_cast<int>(rows.area.h)};
+    SDL_SetRenderClipRect(renderer_, &clipRect);
+
+    static const char* groupCaptions[3] = {
+        "GAME INFORMATION", "COMPATIBILITY", "ADDITIONAL INFORMATION"};
+    for (int group = 0; group < 3; ++group)
+    {
+        const float top = rows.area.y + MetadataGroupTop(group) -
+            static_cast<float>(metadataScroll_);
+        if (top + kMetadataGroupHeight <= rows.area.y ||
+            top >= rows.area.y + rows.area.h)
+            continue;
+        drawGroupCaption(top, groupCaptions[group]);
+    }
+
+    const auto drawChoiceBox = [&](const SDL_FRect& box, const std::string& text)
+    {
+        DrawSunkenFrame(renderer_, box);
+        Win95Theme::SetRenderColor(renderer_, Win95Theme::Window);
+        const SDL_FRect fill{box.x + 2.0f, box.y + 2.0f,
+            box.w - 23.0f, box.h - 4.0f};
+        SDL_RenderFillRect(renderer_, &fill);
+        Win95Theme::SetRenderColor(renderer_, Win95Theme::WindowText);
+        DrawText(renderer_, fill.x + 5.0f, fill.y + 2.0f, 0.80f,
+            fitToWidth(text, fill.w - 10.0f, 0.80f));
+
+        const SDL_FRect arrowButton{box.x + box.w - 21.0f, box.y + 2.0f,
+            19.0f, box.h - 4.0f};
+        Win95Theme::SetRenderColor(renderer_, Win95Theme::Face);
+        SDL_RenderFillRect(renderer_, &arrowButton);
+        Win95Theme::SetRenderColor(renderer_, Win95Theme::WindowText);
+        DrawText(renderer_, arrowButton.x + 6.0f, arrowButton.y + 2.0f,
+            0.80f, "v");
+    };
+
+    for (int index = 0; index < MetadataFieldCount; ++index)
+    {
+        const float top = rows.area.y + MetadataFieldTop(index) -
+            static_cast<float>(metadataScroll_);
+        if (top + kMetadataRowHeight <= rows.area.y ||
+            top >= rows.area.y + rows.area.h)
+            continue;
+
+        const bool rowSelected = metadataEditMode_ && index == metadataSelected_;
+        const bool toggleField = IsConsoleMetadataField(index);
+        const bool romEditionField = IsRomEditionField(index);
+        const bool compatibilityRow = index >= 8 && index <= 13;
+        const SDL_Color labelColor = rowSelected
+            ? SDL_Color{255, 255, 255, 255} : Win95Theme::ActiveTitle;
+        const SDL_Color valueColor = rowSelected
+            ? SDL_Color{255, 255, 255, 255} : Win95Theme::WindowText;
+
+        if (rowSelected)
+        {
+            Win95Theme::SetRenderColor(renderer_, Win95Theme::SelectedItem);
+            const SDL_FRect highlight{rows.area.x, top,
+                rows.area.w, kMetadataRowHeight - 1.0f};
+            SDL_RenderFillRect(renderer_, &highlight);
+        }
+        else if (compatibilityRow)
+        {
+            // One continuous pale band groups all six compatibility rows.
+            SDL_SetRenderDrawColor(renderer_, 232, 238, 248, 255);
+            const SDL_FRect band{rows.area.x, top,
+                rows.area.w, kMetadataRowHeight - 1.0f};
+            SDL_RenderFillRect(renderer_, &band);
+            SDL_SetRenderDrawColor(renderer_, 150, 170, 200, 255);
+            const SDL_FRect accent{rows.area.x, top, 3.0f,
+                kMetadataRowHeight - 1.0f};
+            SDL_RenderFillRect(renderer_, &accent);
+        }
+
+        const float textY = top + 6.0f;
+        Win95Theme::SetRenderColor(renderer_, labelColor);
+        DrawText(renderer_, labelX, textY, 0.90f,
+            std::string(labels[index]) + ":");
+
+        if (toggleField)
+        {
+            // Fixed value column: every Yes/No pair starts at the same x.
+            const SDL_FRect yesRect{valueX, top + 4.0f, 42.0f, 20.0f};
+            const SDL_FRect noRect{valueX + 46.0f, top + 4.0f, 42.0f, 20.0f};
+            const int effective = EffectiveConsoleMetadataValue(index);
+
+            drawToggleButton(yesRect, "Yes", effective == 1);
+            drawToggleButton(noRect, "No", effective == 0);
+            if (effective < 0)
+            {
+                Win95Theme::SetRenderColor(renderer_, rowSelected
+                    ? SDL_Color{255, 255, 255, 255} : SDL_Color{96, 96, 96, 255});
+                DrawText(renderer_, valueX + 96.0f, textY, 0.86f, "Unknown");
+            }
+
+            const int slot = index - 8;
+            if (slot >= 0 && slot < 5)
+            {
+                metadataYesRect_[slot] = yesRect;
+                metadataNoRect_[slot] = noRect;
+                metadataToggleDrawn_[slot] = true;
+            }
+        }
+        else if (romEditionField)
+        {
+            const float available = valueRight - valueX;
+            const float romWidth = (std::min)(170.0f,
+                (std::max)(110.0f, available * 0.34f));
+            const SDL_FRect romBox{valueX, top + 3.0f, romWidth, 22.0f};
+            drawChoiceBox(romBox, RomEditionLabel(EffectiveRomEditionValue()));
+            metadataRomEditionRect_ = romBox;
+            metadataRomEditionDrawn_ = true;
+
+            const float regionLabelX = romBox.x + romBox.w + 14.0f;
+            Win95Theme::SetRenderColor(renderer_, labelColor);
+            DrawText(renderer_, regionLabelX, textY, 0.82f,
+                "Region Override:");
+
+            const float regionX = regionLabelX + 118.0f;
+            const float regionWidth = (std::max)(60.0f,
+                (std::min)(140.0f, valueRight - regionX));
+            const SDL_FRect regionBox{regionX, top + 3.0f, regionWidth, 22.0f};
+            drawChoiceBox(regionBox,
+                RegionOverrideLabel(EffectiveRegionOverrideValue()));
+            metadataRegionOverrideRect_ = regionBox;
+            metadataRegionOverrideDrawn_ = true;
+        }
+        else
+        {
+            const std::string raw = values[index].empty() ? "-" : values[index];
+            const std::string value = fitToWidth(raw, valueWidth, 0.90f);
+            Win95Theme::SetRenderColor(renderer_, valueColor);
+            DrawText(renderer_, valueX, textY, 0.90f, value);
+
+            if (metadataTextInput_ && index == metadataSelected_)
+            {
+                const std::size_t shownCaret = (std::min)(metadataCaret_, value.size());
+                const float caretX = valueX + 8.0f * 0.90f *
+                    static_cast<float>(shownCaret);
+                SDL_SetRenderDrawColor(renderer_, 255, 255, 255, 255);
+                SDL_RenderLine(renderer_, caretX, top + 4.0f,
+                    caretX, top + 21.0f);
+                SDL_RenderLine(renderer_, caretX + 1.0f, top + 4.0f,
+                    caretX + 1.0f, top + 21.0f);
+            }
+        }
+    }
+
+    SDL_SetRenderClipRect(renderer_, nullptr);
 
     if (metadataEditMode_)
     {
         DrawMetadataButton(MetadataButtonRect(inner, 1), 1, "SAVE");
         DrawMetadataButton(MetadataButtonRect(inner, 2), 2, "CANCEL");
+        metadataResetRect_ = MetadataButtonRect(inner, 4);
+        DrawMetadataButton(metadataResetRect_, 4, "RESET COMPAT.");
+        metadataResetDrawn_ = true;
         // ENTER toggles in-place typing; pressing ENTER again on the long
         // Description/Trivia fields opens the popup full editor.
-        DrawText(
-            renderer_,
-            inner.x + 242.0f,
-            inner.y + inner.h - 38.0f,
-            1.1f,
-            "ENTER: Edit selected field   Description / Trivia: ENTER opens full editor");
+        Win95Theme::SetRenderColor(renderer_, Win95Theme::WindowText);
+        const std::string hint =
+            "ENTER: edit  |  Yes/No: click  |  Edition/Region Override: click";
+        const float hintX = inner.x + 430.0f;
+        DrawText(renderer_, hintX, inner.y + inner.h - 38.0f, 0.82f,
+            fitToWidth(hint, inner.x + inner.w - 12.0f - hintX, 0.82f));
         if (metadataTextInput_)
         {
             DrawText(
                 renderer_,
                 inner.x + inner.w - 185.0f,
                 inner.y + 18.0f,
-                1.0f,
+                0.90f,
                 "TYPING...");
         }
     }
     else
     {
         DrawMetadataButton(MetadataButtonRect(inner, 3), 3, "DELETE GAME DATA");
+        metadataExportRect_ = MetadataButtonRect(inner, 5);
+        DrawMetadataButton(metadataExportRect_, 5, "EXPORT COMPAT.");
+        metadataExportDrawn_ = true;
         DrawMetadataButton(MetadataButtonRect(inner, 0), 0, "EDIT GAME DATA");
     }
 }
@@ -4977,7 +6167,10 @@ void FrontendApp::DrawProjectPage(const SDL_FRect& content)
     // rows in o2em-ng.db are not used by this UI.
     const bool aboutPage = page.pageKey == "about";
     if (aboutPage)
+    {
         DrawWin95Button({inner.x+22,inner.y+90,210,26},"Official GitHub project",false);
+        DrawWin95Button({inner.x+240,inner.y+90,250,26},"Open O2EM-NG User Manual",false);
+    }
 
     if (!aboutPage)
     {
@@ -5027,22 +6220,31 @@ void FrontendApp::DrawSettingsTab(const SDL_FRect& content)
     DrawText(renderer_, inner.x + 20.0f, inner.y + 18.0f, 1.5f, "EMULATOR SETTINGS");
 
     const float x = inner.x + 34.0f;
-    auto drawCheck = [&](float y, const char* label, bool checked)
+    auto drawCheckAt = [&](float px, float y, const char* label, bool checked)
     {
-        SDL_FRect box{x, y, 19.0f, 19.0f}; DrawSunkenFrame(renderer_, box);
+        SDL_FRect box{px, y, 19.0f, 19.0f}; DrawSunkenFrame(renderer_, box);
         Win95Theme::SetRenderColor(renderer_, Win95Theme::Window); SDL_FRect f{box.x+2,box.y+2,box.w-4,box.h-4}; SDL_RenderFillRect(renderer_, &f);
         if (checked) { Win95Theme::SetRenderColor(renderer_, Win95Theme::WindowText); DrawText(renderer_, box.x+3, box.y-1, .9f, "x"); }
         Win95Theme::SetRenderColor(renderer_, Win95Theme::WindowText); DrawText(renderer_, box.x+29, y-1, 1.05f, label);
     };
-    auto drawCombo = [&](float y, const char* label, const std::string& value)
+    auto drawCheck = [&](float y, const char* label, bool checked)
     {
-        Win95Theme::SetRenderColor(renderer_, Win95Theme::WindowText); DrawText(renderer_, x, y, 1.0f, label);
-        SDL_FRect box{x, y+23.0f, (std::min)(430.0f, inner.w-90.0f), 30.0f}; DrawSunkenFrame(renderer_, box);
+        drawCheckAt(x, y, label, checked);
+    };
+    auto drawComboAt = [&](float px, float y, float width, const char* label,
+                           const std::string& value)
+    {
+        Win95Theme::SetRenderColor(renderer_, Win95Theme::WindowText); DrawText(renderer_, px, y, 1.0f, label);
+        SDL_FRect box{px, y+23.0f, width, 30.0f}; DrawSunkenFrame(renderer_, box);
         Win95Theme::SetRenderColor(renderer_, Win95Theme::Window); SDL_FRect f{box.x+2,box.y+2,box.w-30,box.h-4}; SDL_RenderFillRect(renderer_, &f);
         Win95Theme::SetRenderColor(renderer_, Win95Theme::WindowText); DrawText(renderer_, f.x+6,f.y+3,.95f,value);
         Win95Theme::SetRenderColor(renderer_, Win95Theme::Face); SDL_FRect a{box.x+box.w-28,box.y+2,26,box.h-4}; SDL_RenderFillRect(renderer_,&a);
         Win95Theme::SetRenderColor(renderer_, Win95Theme::WindowText);
         DrawText(renderer_,a.x+8,a.y+3,.9f,"v");
+    };
+    auto drawCombo = [&](float y, const char* label, const std::string& value)
+    {
+        drawComboAt(x, y, (std::min)(430.0f, inner.w-90.0f), label, value);
     };
 
     drawCheck(inner.y + 76.0f, "Fullscreen (changes immediately)", settings_.start_fullscreen);
@@ -5050,6 +6252,31 @@ void FrontendApp::DrawSettingsTab(const SDL_FRect& content)
     drawCombo(inner.y + 126.0f, "Region Mode", region);
     drawCheck(inner.y + 205.0f, "Scanlines", settings_.scanlines);
     drawCombo(inner.y + 255.0f, "BIOS File", settings_.bios_file.empty()?"No BIOS installed":settings_.bios_file);
+
+    // The Voice group, in the free right-hand area of the Settings page.
+    {
+        const float voiceX = x + 500.0f;
+        const float voiceW = (std::max)(220.0f,
+            (std::min)(300.0f, inner.w - (voiceX - inner.x) - 20.0f));
+        const SDL_FRect voiceGroup{voiceX - 10.0f, inner.y + 60.0f,
+            voiceW + 20.0f, 190.0f};
+        DrawSunkenFrame(renderer_, voiceGroup);
+        Win95Theme::SetRenderColor(renderer_, Win95Theme::ActiveTitle);
+        DrawText(renderer_, voiceX, inner.y + 64.0f, 1.1f, "THE VOICE");
+        drawCheckAt(voiceX + 14.0f, inner.y + 98.0f, "Enabled",
+            settings_.voice_enabled);
+        std::string volumeText = std::to_string(settings_.voice_volume) + "%";
+        drawComboAt(voiceX + 14.0f, inner.y + 136.0f, voiceW - 28.0f,
+            "Voice Volume", volumeText);
+        Win95Theme::SetRenderColor(renderer_, Win95Theme::WindowText);
+        const std::string voiceStatus = voiceSampleCount_ > 0
+            ? "Voice samples: " + std::to_string(voiceSampleCount_) + " loaded"
+            : "Voice samples: not installed";
+        DrawText(renderer_, voiceX + 14.0f, inner.y + 205.0f, 0.85f,
+            voiceStatus);
+        DrawText(renderer_, voiceX + 14.0f, inner.y + 225.0f, 0.78f,
+            "Place WAV files in the Voice folder");
+    }
 
     Win95Theme::SetRenderColor(renderer_, Win95Theme::WindowText);
     DrawText(renderer_, x, inner.y + 312.0f, 0.95f,
@@ -5128,6 +6355,32 @@ void FrontendApp::DrawSettingsTab(const SDL_FRect& content)
             Win95Theme::SetRenderColor(renderer_,selected?Win95Theme::SelectedItem:Win95Theme::Window); SDL_RenderFillRect(renderer_,&row);
             Win95Theme::SetRenderColor(renderer_,selected?Win95Theme::SelectedItemText:Win95Theme::WindowText);
             DrawText(renderer_,pop.x+7,pop.y+4+i*ih,.95f,installedBiosFiles_[i]);
+        }
+    }
+    else if (openDropdown_ == 4)
+    {
+        static const int volumes[] = {0, 20, 40, 60, 80, 100};
+        const float voiceX = x + 500.0f;
+        const float voiceW = (std::max)(220.0f,
+            (std::min)(300.0f, inner.w - (voiceX - inner.x) - 20.0f));
+        const float ih = 30.0f;
+        SDL_FRect pop{voiceX + 14.0f, inner.y + 190.0f,
+            voiceW - 28.0f, ih * 6.0f};
+        Win95Theme::SetRenderColor(renderer_, Win95Theme::Window);
+        SDL_RenderFillRect(renderer_, &pop);
+        DrawSunkenFrame(renderer_, pop);
+        for (int i = 0; i < 6; ++i)
+        {
+            const bool selected = settings_.voice_volume == volumes[i];
+            SDL_FRect row{pop.x + 2.0f, pop.y + 2.0f + i * ih,
+                pop.w - 4.0f, ih};
+            Win95Theme::SetRenderColor(renderer_,
+                selected ? Win95Theme::SelectedItem : Win95Theme::Window);
+            SDL_RenderFillRect(renderer_, &row);
+            Win95Theme::SetRenderColor(renderer_,
+                selected ? Win95Theme::SelectedItemText : Win95Theme::WindowText);
+            DrawText(renderer_, pop.x + 7.0f, pop.y + 4.0f + i * ih, 0.95f,
+                std::to_string(volumes[i]) + "%");
         }
     }
 }

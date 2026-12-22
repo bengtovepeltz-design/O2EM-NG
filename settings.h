@@ -15,6 +15,8 @@ struct O2EMSettings
     RegionMode region_mode = RegionMode::Auto;
     bool scanlines = false;
     std::string bios_file = "g7000.bin";
+    bool voice_enabled = true;
+    int voice_volume = 100;
 };
 
 O2EMSettings LoadSettings(const std::string& filename);

@@ -66,20 +66,28 @@ BSD-3-Clause. O2EM-NG is not affiliated with or endorsed by MAME.
   EF9340/EF9341 charset Original O2EM vpp_cset.cpp (Clarified Artistic
                          License). See Docs/SOURCE_PROVENANCE.md section 4.
 
-5. Assets not distributed
--------------------------
+5. Assets and media
+-------------------
 
-BIOS files, game ROMs, C7010 firmware, commercial manuals and commercial
-artwork are not distributed with O2EM-NG. Users supply their own legally
-obtained files.
+BIOS files, game ROMs and C7010/C7420 expansion firmware are not distributed
+with O2EM-NG. Users supply their own legally obtained files.
+
+The v5.1.0 release package rules include the media folders BoxArt/, Manuals/,
+SCREENSHOTS/ and Voice/. Redistribution rights for those files are not cleared
+by this index; the inventory and missing-rights-basis record is
+Docs/Media_Distribution_Inventory.md. Game titles, artwork, manuals, captured
+gameplay visuals/videos and voice samples remain subject to their respective
+rights holders. The private GAMEDATA/mycollection.db and its copies, backups,
+exports and SQLite sidecars are never distributed.
 
 6. Open questions
 -----------------
 
-The copyright status of original hardware character data, the rights position
-for gameplay screenshots/videos and the Microsoft runtime notice requirements
-are recorded in Docs/SOURCE_PROVENANCE.md section 7. Those items are not
-presented as confirmed violations.
+The copyright status of original hardware character data, the rights basis for
+the v5.1.0 media/Voice content, the rights position for gameplay
+screenshots/videos and the Microsoft runtime notice requirements are recorded
+in Docs/SOURCE_PROVENANCE.md section 7 and Docs/Media_Distribution_Inventory.md.
+Those items are not presented as confirmed violations.
 
 7. Canonical documents
 ----------------------
@@ -88,4 +96,5 @@ presented as confirmed violations.
   Docs/CREDITS.md
   Docs/THIRD_PARTY_NOTICES.md
   Docs/SOURCE_PROVENANCE.md
+  Docs/Media_Distribution_Inventory.md
   Docs/Licenses/

@@ -40,8 +40,8 @@ public:
 private:
     static constexpr int VisibleRows = 18;
     static constexpr Sint16 StickDeadzone = 16000;
-    static constexpr int SettingsItemCount = 4;
-    static constexpr int MetadataFieldCount = 14;
+    static constexpr int SettingsItemCount = 6;
+    static constexpr int MetadataFieldCount = 18;
 
     SDL_Window* window_ = nullptr;
     SDL_Renderer* renderer_ = nullptr;
@@ -54,8 +54,19 @@ private:
     ImportManager importManager_;
     std::string importStatus_;
     std::vector<std::string> installedBiosFiles_;
+    // Console identity for each installed BIOS file, derived from the same
+    // 1024-byte firmware CRC the emulator uses. Kept alongside the existing
+    // filename list so the BIOS dropdowns and the compatibility boxes always
+    // describe the same installed set.
+    struct InstalledBiosFile
+    {
+        std::string filename;
+        int console = 0; // 0 = other/unknown, 1 = G7000, 2 = G7400
+    };
+    std::vector<InstalledBiosFile> installedBiosDetails_;
     bool c7010FirmwareInstalled_ = false;
     bool c7420FirmwareInstalled_ = false;
+    int voiceSampleCount_ = 0;
     MetadataEngine metadataEngine_;
 
     // My Collection: a fully separate page/database owned by CollectionPage.
@@ -96,6 +107,37 @@ private:
     int metadataButtonPressed_ = -1;
     GameInfo metadataWorkingCopy_;
     std::string metadataManualPath_;
+    // Console metadata is tri-state (-1 unknown / 0 no / 1 yes). Dirty flags
+    // make SAVE write only the fields the user actually changed.
+    bool metadataDirtyVideopacPlus_ = false;
+    bool metadataDirtyG7000_ = false;
+    bool metadataDirtyG7400_ = false;
+    bool metadataDirtyPlusGraphics_ = false;
+    bool metadataDirtyRomEdition_ = false;
+    bool metadataDirtyRegionOverride_ = false;
+    SDL_FRect metadataYesRect_[5]{};
+    SDL_FRect metadataNoRect_[5]{};
+    bool metadataToggleDrawn_[5]{};
+    SDL_FRect metadataRomEditionRect_{};
+    bool metadataRomEditionDrawn_ = false;
+    SDL_FRect metadataRegionOverrideRect_{};
+    bool metadataRegionOverrideDrawn_ = false;
+    SDL_FRect metadataResetRect_{};
+    bool metadataResetDrawn_ = false;
+    SDL_FRect metadataExportRect_{};
+    bool metadataExportDrawn_ = false;
+    bool IsConsoleMetadataField(int index) const noexcept;
+    bool IsRomEditionField(int index) const noexcept;
+    int EffectiveConsoleMetadataValue(int index) const;
+    int EffectiveRomEditionValue() const;
+    int EffectiveRegionOverrideValue() const;
+    void SetConsoleMetadataValue(int index, int value);
+    void CycleRomEditionValue();
+    void CycleRegionOverrideValue();
+    std::string RegionOverrideDisplay(const GameInfo& game) const;
+    int SelectedBiosConsole() const;
+    void ResetConsoleMetadataOverrides();
+    void ExportConsoleMetadata();
     int libraryDescriptionScroll_ = 0;
     int quickAddPressed_ = -1; // Library Quick Add button held down, else -1
     int folderOpenPressed_ = -1; // Library Folders OPEN button held down, else -1
@@ -166,6 +208,7 @@ private:
     // label); Game Data and Library OPEN buttons use it.
     void DrawWin95Button(const SDL_FRect& rect, const char* label, bool pressed);
     void OpenSelectedManual();
+    void OpenUserManual();
     void EditLibraryDescription();
     void SelectProjectPage(int index);
 
@@ -254,6 +297,27 @@ private:
     void RefreshInstalledBiosFiles(bool preserveSelection = true);
     bool HasInstalledBios() const noexcept;
     bool SelectedBiosExists() const noexcept;
+    void RefreshVoiceSampleCount();
+
+    // G7000 / G7400 compatibility boxes in Game Information.
+    static constexpr int ConsoleNone = 0;
+    static constexpr int ConsoleG7000 = 1;
+    static constexpr int ConsoleG7400 = 2;
+    int ConsoleForBiosFile(const std::string& filename) const noexcept;
+    std::string FindInstalledBiosForConsole(int console) const;
+    bool ApplyConsoleBios(int console, bool userInitiated);
+    void SyncConsoleBiosForSelectedGame();
+    std::string ConsoleSelectionNote(const GameInfo& game) const;
+    bool TryLibraryCompatibilityAt(float x, float y);
+    void ShowMissingConsoleBios(int console);
+    SDL_FRect consoleCompatibilityRects_[2]{};
+    bool consoleCompatibilityDrawn_ = false;
+    std::string lastConsoleDefaultFilename_;
+    bool consoleDefaultInitialized_ = false;
+    // Non-empty only while an automatic default could not be applied because
+    // the preferred BIOS file is not installed.
+    std::string consoleBiosMessage_;
+    int consoleBiosMessageConsole_ = 0;
 
     void DrawFrontend();
     void DrawLibraryList(const SDL_FRect& content);

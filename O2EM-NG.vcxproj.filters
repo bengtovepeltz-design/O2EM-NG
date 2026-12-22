@@ -181,6 +181,9 @@
     <ClCompile Include="src\library\game_info.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\library\console_compatibility.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\metadata\metadata_engine.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -328,6 +331,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\library\game_info.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\library\console_compatibility.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\library\game_library.h">

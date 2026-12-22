@@ -40,7 +40,8 @@ enum class BusDevice : std::uint8_t {
     Port,
     Bus,
     Cpu,
-    Special
+    Special,
+    Voice
 };
 
 const char* BusOpName(BusOp op);

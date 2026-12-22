@@ -191,12 +191,14 @@ copy /Y "$(ProjectDir)assets\audio\reset_sound_g_7000.wav" "$(TargetDir)assets\a
     <ClCompile Include="src\core_ng\video\vdc.cpp" />
     <ClCompile Include="src\core_ng\video\vpp.cpp" />
     <ClCompile Include="src\core_ng\audio\audio_device.cpp" />
+    <ClCompile Include="src\core_ng\audio\voice_device.cpp" />
     <ClCompile Include="src\core_ng\video\ef9340_charset.cpp" />
     <ClCompile Include="src\core_ng\video\character_rom.cpp" />
     <ClCompile Include="src\core_ng\video\i8244.cpp" />
     <ClCompile Include="src\core_ng\video\i8245.cpp" />
     <ClCompile Include="src\core_ng\diagnostics\bus_trace.cpp" />
     <ClCompile Include="src\core_ng\machine.cpp" />
+    <ClCompile Include="src\core_ng\diag\nightmare_diag.cpp" />
     <ClCompile Include="frontend_boxart.cpp" />
     <ClCompile Include="src\media\video_preview.cpp" />
     <ClCompile Include="src\frontend\frontend_screenshot.cpp" />
@@ -229,6 +231,7 @@ copy /Y "$(ProjectDir)assets\audio\reset_sound_g_7000.wav" "$(TargetDir)assets\a
     <ClCompile Include="src\media\asset_manager.cpp" />
     <ClCompile Include="src\import\import_manager.cpp" />
     <ClCompile Include="src\library\game_info.cpp" />
+    <ClCompile Include="src\library\console_compatibility.cpp" />
     <ClCompile Include="src\library\game_library.cpp" />
     <ClCompile Include="theme_win95.cpp" />
     <ClCompile Include="timefunc_sdl.cpp" />
@@ -292,6 +295,7 @@ copy /Y "$(ProjectDir)assets\audio\reset_sound_g_7000.wav" "$(TargetDir)assets\a
     <ClInclude Include="src\media\asset_manager.h" />
     <ClInclude Include="src\import\import_manager.h" />
     <ClInclude Include="src\library\game_info.h" />
+    <ClInclude Include="src\library\console_compatibility.h" />
     <ClInclude Include="src\library\game_library.h" />
     <ClInclude Include="theme_win95.h" />
     <ClInclude Include="timefunc_sdl.h" />

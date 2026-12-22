@@ -13,6 +13,6 @@ namespace o2em::ng::host {
 // Run the new machine until the user quits. biosPath/cartPath are the same
 // files the legacy core would load. Returns false on load/setup failure.
 bool RunSdl(const std::string& cartPath, const std::string& biosPath,
-            bool pal);
+            bool pal, bool voiceEnabled, int voiceVolume);
 
 } // namespace o2em::ng::host

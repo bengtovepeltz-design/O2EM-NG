@@ -33,6 +33,36 @@ namespace o2em::ng {
 class Vpp;
 class AudioDevice;
 
+// Diagnostic-only, opt-in VDC write observation. This is not part of the
+// emulation contract: with no sink installed (the default), behaviour is
+// unchanged. The sink is called on every write attempt, including attempts
+// rejected by the hardware gates, and only reads device state.
+struct VdcWriteDiag {
+    Tick tick = 0;
+    int line = 0;
+    int hpos = 0;
+    std::uint16_t pc = 0;
+    std::uint8_t raw = 0;
+    std::uint8_t offset = 0;
+    std::uint8_t data_written = 0;   // value as written by the CPU
+    std::uint8_t value = 0;          // effective stored value when accepted
+    std::uint8_t old_value = 0;
+    std::uint8_t control_before = 0;
+    std::uint8_t control_after = 0;
+    bool display = false;
+    bool grid = false;
+    bool accepted = false;
+    bool changed = false;
+};
+
+using VdcWriteDiagSink = void (*)(const VdcWriteDiag&, void*);
+
+// Installs/removes the diagnostic sink. Passing nullptr disables it.
+void SetVdcWriteDiagSink(VdcWriteDiagSink sink, void* user);
+
+// Diagnostic-only: sets the PC attributed to the next VDC write observation.
+void SetVdcDiagPc(std::uint16_t pc);
+
 // NG-0 device contract. Kept so later VPP/EF934x work can compose layers.
 class VdcDevice {
 public:

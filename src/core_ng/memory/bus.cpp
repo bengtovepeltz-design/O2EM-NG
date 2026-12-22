@@ -1,4 +1,5 @@
 #include "bus.h"
+#include "../audio/voice_device.h"
 #include "../video/vpp.h"
 
 #include <bit>
@@ -136,7 +137,18 @@ void MachineBus::DataWrite(std::uint8_t address, std::uint8_t value) {
         }
     }
 
+    // The Voice write window matches original O2EM vmachine.cpp ext_write:
+    // P13=1 (VDC not selected), P14=0, P16=0, address >= 0x80. It takes
+    // priority over the VPP branch, exactly like the original else-if chain.
+    if (voice_ && (p1_ & 0x08) && !(p1_ & 0x40) &&
+        !(p1_ & 0x10) && address >= 0x80) {
+        voice_->WriteCommand(address, value, tick_, p1_, pc_);
+        Trace(BusOp::MovxWrite, address, value, BusDevice::Voice);
+        return;
+    }
+
     if (!(p1_ & 0x08)) {
+        SetVdcDiagPc(pc_);
         vdc_->Write(address, value);
         device = BusDevice::Vdc;
     }
@@ -261,6 +273,8 @@ bool MachineBus::IrqLine() const {
 
 bool MachineBus::T0() const {
     if (t0_override_enabled_) return t0_override_;
+    // The Voice busy line is the MCS-48 T0 input used by JT0/JNT0.
+    if (voice_ && voice_->Busy()) return true;
     return mapper_ ? mapper_->T0() : false;
 }
 
@@ -282,6 +296,9 @@ void MachineBus::SetT1Override(bool enabled, bool level) {
 
 BusDevice MachineBus::DecodeMovxDevice(std::uint8_t address, bool) const {
     if ((p1_ & 0x48) == 0) return BusDevice::Vdc;
+    if (voice_ && (p1_ & 0x08) && !(p1_ & 0x40) &&
+        !(p1_ & 0x10) && address >= 0x80)
+        return BusDevice::Voice;
     if (!(p1_ & 0x10) && !(address & 0x80)) return BusDevice::ExtRam;
     if (!(p1_ & 0x40)) return BusDevice::Cartridge;
     return BusDevice::OpenBus;

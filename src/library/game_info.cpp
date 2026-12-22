@@ -4,6 +4,67 @@
 #include <string>
 #include <string.h>
 
+namespace
+{
+    std::string NormalizedVoiceValue(const std::string& value)
+    {
+        std::size_t begin = 0;
+        std::size_t end = value.size();
+        while (begin < end &&
+            std::isspace(static_cast<unsigned char>(value[begin])))
+            ++begin;
+        while (end > begin &&
+            std::isspace(static_cast<unsigned char>(value[end - 1])))
+            --end;
+        std::string result = value.substr(begin, end - begin);
+        for (char& character : result)
+        {
+            character = static_cast<char>(
+                std::tolower(static_cast<unsigned char>(character)));
+        }
+        return result;
+    }
+}
+
+int VoiceModuleState(const std::string& value)
+{
+    const std::string normalized = NormalizedVoiceValue(value);
+    if (normalized == "yes" || normalized == "true" || normalized == "1")
+        return 1;
+    if (normalized == "no" || normalized == "false" || normalized == "0")
+        return 0;
+    return -1;
+}
+
+std::string VoiceModuleDisplayValue(const std::string& value)
+{
+    const int state = VoiceModuleState(value);
+    if (state == 1) return "Yes";
+    if (state == 0) return "No";
+    return value.empty() ? std::string("Unknown") : value;
+}
+
+const char* RomEditionLabel(int value)
+{
+    switch (value)
+    {
+    case 1: return "Videopac \xE2\x80\x93 Europe";
+    case 2: return "Odyssey\xC2\xB2 \xE2\x80\x93 USA";
+    case 3: return "Odyssey \xE2\x80\x93 Brazil";
+    default: return "Other / Unknown";
+    }
+}
+
+const char* RegionOverrideLabel(int value)
+{
+    switch (value)
+    {
+    case 1: return "PAL";
+    case 2: return "NTSC";
+    default: return "Global";
+    }
+}
+
 int ParseVideopacNumberFromFilename(const std::string& romId)
 {
         // The official cartridge ID is the two-digit number immediately
@@ -82,8 +143,15 @@ GameInfo MakeGameInfo(const RomEntry& rom)
     game.catalogId = ParseVideopacCatalogIdFromFilename(rom.info.romId);
     game.title = rom.name;
     game.sortTitle = rom.name;
-    game.genre = rom.info.displayCategory;
-    game.videopacPlus = rom.info.plus ? "Yes" : "No";
+    // Genre is display metadata and is populated only by the user database or
+    // metadata files. rom.info.displayCategory is a ROM classification
+    // (Odyssey2/Videopac/Other/Homebrew/Prototype), not a game genre.
+    // The '+' suffix is part of the identity, so a ROM such as vp_55_12.bin
+    // is Videopac+ even when the generic classifier only sees the _12 marker.
+    const bool plusVariant = rom.info.plus ||
+        (!game.catalogId.empty() && game.catalogId.back() == '+');
+    game.videopacPlusState = plusVariant ? 1 : 0;
+    game.videopacPlus = plusVariant ? "Yes" : "No";
     game.romPath = std::filesystem::path(rom.path);
     game.filename = game.romPath.filename().string();
 
@@ -105,23 +173,9 @@ void ApplyCatalogFallbacks(GameInfo& game)
     if (!officialVideopac)
         return;
 
-    // Patch 0012b: Gamelist.txt uses a broad catalogue category. Replace it
-    // with a useful game genre where we have a verified cartridge-specific
-    // classification. User-edited metadata is never overwritten.
-    if (game.videopacNumber == 40 &&
-        (game.genre.empty() ||
-         game.genre == "Official Videopac" ||
-         game.genre == "Videopac"))
-    {
-        game.genre = "Board Game";
-    }
-    else if (game.videopacNumber == 58 &&
-        (game.genre.empty() ||
-         game.genre == "Official Videopac" ||
-         game.genre == "Videopac"))
-    {
-        game.genre = "Shooter";
-    }
+    // Genre is deliberately not filled here. It must come from verified
+    // database or metadata values; an empty genre is displayed as "-" rather
+    // than being replaced by a platform or catalogue category.
 
     if (game.publisher.empty())
         game.publisher = "Philips";

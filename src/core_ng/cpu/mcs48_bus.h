@@ -23,6 +23,11 @@ public:
     virtual void ExpanderWrite(int port, std::uint8_t value) = 0;
     virtual void ProgWrite(bool level) = 0;            // 8243 PROG
     virtual void T0Clock(bool enabled) = 0;            // ENT0 CLK
+
+    // Diagnostic-only context for guarded T0 trace output. No CPU behaviour
+    // depends on these values.
+    virtual std::int64_t TraceTick() const { return 0; }
+    virtual std::uint8_t TraceP1() const { return 0xFF; }
 };
 
 } // namespace o2em::ng

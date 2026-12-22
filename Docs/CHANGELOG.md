@@ -1,5 +1,193 @@
 # Changelog
 
+## 5.1.0 "Beta 5" - GitHub release draft (not published)
+
+v5.1.0 is prepared as a GitHub release draft under tag `v5.1.0` and has not
+been published. It builds on the frozen NG core and adds the following verified
+work since v5.0.2. Publication remains gated by the isolated-environment run of
+the final production Setup.exe, documented media/Voice redistribution basis,
+and resolution of the approved manual's generic portable-ZIP wording note.
+
+### The Voice and audio
+
+- Added the WAV-based The Voice device: WAV samples in the `Voice` folder are
+  loaded and mixed with game audio through the NG audio path.
+- Settings adds the THE VOICE group with an Enabled checkbox, Voice Volume
+  (0, 20, 40, 60, 80 or 100 percent) and a loaded-sample status. The Voice
+  badge/status is also shown in the Library/Game Data voice fields.
+- The existing WAV-based The Voice is included; its raspy synthesized
+  character is accepted and is not a release blocker. Native Voice is separate
+  and is not integrated.
+
+### Metadata, region and compatibility
+
+- Added per-game Region Override (Global / PAL / NTSC) for individual launches.
+  It never changes the saved global Region Mode. The G7400 profile remains PAL,
+  and an NTSC request is shown as a request.
+- Added ROM Edition metadata: Other / Unknown, Videopac - Europe,
+  Odyssey² - USA and Odyssey - Brazil.
+- Added G7000/G7400/Videopac+ compatibility metadata, Library compatibility
+  boxes and BIOS guidance/preferred BIOS hints.
+- Extended Game Data with the fixed GAME IDENTITY block (Database ID, Videopac
+  No., ROM File, resolved Box Art File and full path) and grouped GAME
+  INFORMATION / COMPATIBILITY / ADDITIONAL INFORMATION fields.
+- Game Data scrolls with the mouse wheel; RESET COMPAT. clears compatibility
+  and Videopac+ overrides and returns the per-game region to Global (leaving
+  The Voice Supported and ROM Edition unchanged).
+- EXPORT COMPAT. writes saved console-compatibility overrides to
+  `GAMEDATA/console_overrides.csv`.
+- Fixed screenshot/video matching. Every game now resolves only media matching
+  its stable catalogue/filename identity (`MediaKeyFor`-equivalent priority,
+  with `vp_`-prefix alias compatibility), whether or not its ROM is installed.
+  The old empty-ROM `folder / ""` fallback that collected the entire
+  `SCREENSHOTS` folder (and loose prefix matches such as 01 vs 01+/10/11+ and
+  60 vs 60+) is removed; unlinked files are ignored, duplicate paths are
+  unique, multiple legitimate images for one game are preserved, and counters
+  and totals follow the matched lists. The official catalogue remains visible
+  with an empty `ROMS` folder; red numbers mark games whose ROM is not
+  installed.
+- The genre fallback no longer copies the platform or ROM category. Cover
+  coverage expanded with explicit regional aliases and verified year/publisher
+  corrections. Saving the editor updates only changed fields.
+
+### Application manual and documentation
+
+- Added the About-page **Open O2EM-NG User Manual** button. It resolves
+  `Docs/O2EM-NG_User_Manual.pdf` relative to `O2EM-NG.exe` (independent of the
+  current working directory), opens it in the Windows default PDF viewer with
+  no internet requirement, and shows a clear expected-path message if the file
+  is missing or cannot be opened. The selected-game Manual tab is unchanged.
+- Verified the manual button in an isolated Debug x64 build in a separate work
+  and output directory: the button is visible and clickable on About; it opens
+  the executable-relative runtime PDF from another working directory; a missing
+  PDF shows the expected-path warning without a crash; and the selected game's
+  Manual tab is pixel-identical after returning from About and still opens its
+  own game manual. The owner-approved manual PDF was not modified by the button
+  work. The `ShellExecuteW` failure branch is handled by a separate error dialog
+  (statically reviewed). The button and manual PDF were owner-accepted; the
+  local Release/ZIP/installer candidates include the same relative manual path.
+- Updated `Docs/manual/content.txt` and regenerated the user manual PDF/DOCX for
+  v5.1.0, preserving the existing owner-supplied manual images. The Chapter 4
+  explanation now states that the official catalogue is shown with an empty
+  `ROMS` folder and that red numbers mark games whose ROM is not installed, and
+  adds a cropped owner-supplied catalogue-list illustration (Figure 3A) without
+  the obsolete incorrect media counters. The original screenshot is preserved
+  unmodified; the manual grew from 36 to 37 pages (contents pages 2-3 and body
+  pages 12-13 changed; later pages were renumbered). The updated manual PDF and
+  manual button were reviewed and approved by the project owner.
+- Updated README, Docs/readme, Project notes, Release packaging, provenance,
+  third-party notices, licensing index and Roadmap/Release Notes system pages
+  for v5.1.0 and its release preparation.
+- Added v5.1.0 Release Notes and Quick Start guide (marked GitHub release draft
+  - not published).
+- Documented the final v5.1.0 GitHub release delivery: `Setup.zip` contains the
+  installer, the same Setup.exe is offered separately, the owner-approved manual
+  PDF is available separately and is installed at `Docs/O2EM-NG_User_Manual.pdf`,
+  and the old portable ZIP is not the published delivery. Documented Settings >
+  CHECK UPDATES as a check of the newest publicly published GitHub release
+  (drafts excluded) that only offers VIEW RELEASE and never downloads or
+  installs automatically.
+- Added the owner-supplied, AI-generated Christmas release poster unchanged at
+  `Docs/images/o2em-ng-v5.1.0-christmas-poster.png` with origin/scope notes in
+  `Docs/images/README.md` and the media inventory; it does not replace credits
+  or rights records. Because it says OUT NOW, public README display is deferred
+  until the release and downloads are actually published.
+- Noted the approved PDF manual's generic portable-ZIP wording in Chapter 3
+  (pages 8 and 10), the application manual/media section (page 21) and media
+  troubleshooting (page 31); the PDF is unchanged and the discrepancy is
+  reported before publication.
+
+### Packaging and media preparation
+
+- Updated `tools/release-manifest.json` and packaging rules for v5.1.0:
+  `BoxArt/`, `Manuals/`, `SCREENSHOTS/` and `Voice/` are content folders; the
+  approved application manual PDF is shipped at the same
+  `Docs/O2EM-NG_User_Manual.pdf` path used by the app, ZIP and installer;
+  required licence texts are carried locally under `Docs/Licenses/`.
+- Updated the manifest seed hash to the verified current
+  `Gamedata/o2em-ng.db` SHA-256
+  `05C6C4DFE9CB2129B7ECCEAE7A0632DBF24603B6AA540B767AAF4A96CE6B0529`. No
+  database contents or schema were changed; copies populate
+  `GAMEDATA/o2em-ng.db` and `GAMEDATA/catalogue.db`.
+- Earlier Debug x64, Release x64 plus portable ZIP and Windows x64 installer
+  candidates were built and locally tested in separate work/output directories.
+  Local checks covered clean installation and portable start, manual opening in
+  installed and portable copies, bundled media/Voice paths, privacy exclusions,
+  upgrade preservation of user data/private collection/media, and the installer
+  media conflict policy. Existing `x64\Debug`, `x64\Release`, `dist` and
+  `Installer\Output` were preserved. The earlier ZIP/installer candidates
+  predate the media matching correction and are preserved for comparison only,
+  not publication.
+- Rebuilt Debug x64 and Release x64 after the media matching correction in
+  `D:\Project\O2EM-NG-ReleaseWork\v5.1.0-mediafix\`; verified both
+  configurations on copied data without ROMs (64-game official catalogue with
+  red numbers, 24 zero-media games, 49 matched media items) and with copied
+  ROMs (125 games, 76 matched media items, max 6 for one game), including
+  unlinked files, a game subfolder, multiple legitimate images and prefix
+  collision cases 01/01+/10/11/11+/43/43+/60/60+. BoxArt and manual resolution
+  remained identical to the working Debug reference (122 covers, 84 manuals of
+  125 ROM games). The owner has stopped further investigation of potentially
+  missing screenshots; the media inventory is not claimed to be complete or
+  individually verified for every file.
+- Generated final local release candidates from the corrected source and the
+  owner-approved manual under
+  `D:\Project\O2EM-NG-ReleaseWork\v5.1.0-final\`: complete Release package
+  folder, portable ZIP, Windows x64 installer, separate manual PDF and SHA-256
+  lists. Verified package/ZIP contents and checksums, seed hash, privacy
+  exclusions, owner-approved manual hash, clean extraction/start, copied
+  media/BoxArt/Game Data, Voice sample loading and manual button path. Because
+  Windows Sandbox/isolated profile was unavailable on the host and the host has
+  an ordinary v5.0.2 installation, the production installer was not executed
+  to avoid changing the ordinary host installation, shortcuts or registration;
+  its payload/archive was inspected and the same Inno Setup rules were tested
+  with a unique-AppId, unique-shortcut test-harness build on copied older test
+  data, preserving user DB/collection/settings/media and not overwriting
+  same-named files. The ordinary host installation/registration and original
+  project outputs were verified unchanged.
+- Prepared the GitHub release delivery files from the final candidates: the
+  owner-created `O2EM-NG-Beta-5-v5.1.0-Setup.zip` contains one Setup.exe that
+  was verified byte-identical to the separate `O2EM-NG-Beta-5-v5.1.0-Setup.exe`;
+  the approved `O2EM-NG-Beta-5-v5.1.0-User-Manual.pdf` matches the installed
+  manual hash; the published-attachment checksum file is
+  `O2EM-NG-Beta-5-v5.1.0-SHA256SUMS.txt`. The old portable
+  `O2EM-NG-Beta-5-v5.1.0.zip` is not the published delivery. The GitHub release
+  remains a draft pending the isolated production-installer run and
+  media/Voice redistribution-rights confirmation; the owner's file-inclusion
+  decision is not recorded as rights clearance. The project source is prepared
+  for commit/tag `v5.1.0`; no history rewrite or force-push is involved.
+- Added `.gitignore` rules to keep raw media folders (`BoxArt` media, `Voice`,
+  `SCREENSHOTS`, `Extras`, module firmware folders), build artifacts (`$out`),
+  internal audit/report folders and generated manual DOCX outside public source
+  tracking without deleting local copies. Added the new Voice and compatibility
+  sources, manual sources/PDF, licence texts and release poster explicitly.
+- Media/Voice distribution-rights confirmation remains required before public
+  release; v5.1.0 is not published and has no release date.
+- Added `Docs/Media_Distribution_Inventory.md` recording the media/Voice
+  inventory and the missing redistribution-rights basis that must be confirmed
+  before public release.
+- Documented the installer conflict policy: existing user media is preserved
+  by the installer while missing bundled files are added; the old portable ZIP
+  is not the published delivery. `mycollection.db` and all
+  copies/backups/exports/SQLite sidecars remain private and excluded.
+- C7010 support is complete and accepted by the project owner; no open C7010
+  work is part of v5.1.0.
+
+### Known limitations
+
+- Puzzle Piece Panic! does not draw its playfield objects; cause not
+  established (stage 3Q), work deferred, no fix scheduled for v5.1.0.
+- Flash Point remains the single G7000 pixel-perfect comparison difference.
+- Videopac+ static-character orientation follows the readable legacy/BIOS
+  convention; MAME renders the same static charset mirrored.
+- G7400 is PAL-only in the hardware profile.
+- Audio is improved but not subjectively perfect; The Voice's raspy character
+  is accepted. Native Voice is separate and not integrated.
+- C7420 firmware is detected only; emulation is not included.
+- Edit Game Data caret/text-selection polish remains minor deferred work.
+- Current `Gamedata/o2em-ng.db` was verified and used as the manifest seed
+  without changing its contents or schema; `mycollection.db` remains private
+  and excluded.
+
 ## 5.0.2 "Beta 5" - Licensing and attribution update
 
 This is a licensing, copyright, attribution and source-provenance update. The

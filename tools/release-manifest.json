@@ -1,7 +1,7 @@
 {
-  "version": "5.0.2",
+  "version": "5.1.0",
   "release": "Beta 5",
-  "seedSha256": "5E65DA91699232359ABA40D65ABBB39BFB792169591B29D656B2C05D59B209AC",
+  "seedSha256": "05C6C4DFE9CB2129B7ECCEAE7A0632DBF24603B6AA540B767AAF4A96CE6B0529",
   "files": [
     {
       "source": "assets/O2EM-NG_Icon.png",
@@ -32,15 +32,15 @@
       "destination": "pdfium.dll"
     },
     {
-      "source": "third_party/pdfium/LICENSE.pdfium.txt",
+      "source": "Docs/Licenses/LICENSE.pdfium.txt",
       "destination": "Docs/Licenses/LICENSE.pdfium.txt"
     },
     {
-      "source": "D:/Librarys/SDL3-3.4.10/LICENSE.txt",
+      "source": "Docs/Licenses/LICENSE.SDL3.txt",
       "destination": "Docs/Licenses/LICENSE.SDL3.txt"
     },
     {
-      "source": "D:/Librarys/SDL3_image-3.4.4/LICENSE.txt",
+      "source": "Docs/Licenses/LICENSE.SDL3_image.txt",
       "destination": "Docs/Licenses/LICENSE.SDL3_image.txt"
     },
     {
@@ -130,9 +130,81 @@
     {
       "source": "Docs/Release packaging.md",
       "destination": "Docs/Release packaging.md"
+    },
+    {
+      "source": "Docs/Licenses/LICENSE.FreeType.txt",
+      "destination": "Docs/Licenses/LICENSE.FreeType.txt"
+    },
+    {
+      "source": "Docs/Licenses/LICENSE.HarfBuzz.txt",
+      "destination": "Docs/Licenses/LICENSE.HarfBuzz.txt"
+    },
+    {
+      "source": "Docs/O2EM-NG_User_Manual.pdf",
+      "destination": "Docs/O2EM-NG_User_Manual.pdf"
+    },
+    {
+      "source": "Docs/Release notes v5.1.0.md",
+      "destination": "Docs/Release notes v5.1.0.md"
+    },
+    {
+      "source": "Docs/Beta_5_v5.1.0_Quick start guide.md",
+      "destination": "Docs/Beta_5_v5.1.0_Quick start guide.md"
+    },
+    {
+      "source": "Docs/Media_Distribution_Inventory.md",
+      "destination": "Docs/Media_Distribution_Inventory.md"
     }
   ],
-  "contentFolders": [],
+  "contentFolders": [
+    {
+      "source": "BoxArt",
+      "destination": "BOXART",
+      "required": true,
+      "extensions": [
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".gif",
+        ".bmp",
+        ".webp",
+        ".pdf",
+        ".txt"
+      ]
+    },
+    {
+      "source": "Manuals",
+      "destination": "MANUALS",
+      "required": true,
+      "extensions": [
+        ".pdf",
+        ".txt"
+      ]
+    },
+    {
+      "source": "SCREENSHOTS",
+      "destination": "SCREENSHOTS",
+      "required": true,
+      "extensions": [
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".gif",
+        ".bmp",
+        ".webp",
+        ".mp4",
+        ".txt"
+      ]
+    },
+    {
+      "source": "Voice",
+      "destination": "Voice",
+      "required": true,
+      "extensions": [
+        ".wav"
+      ]
+    }
+  ],
   "runtimeDlls": [
     "msvcp140.dll",
     "vcruntime140.dll",
@@ -141,9 +213,6 @@
   "emptyFolders": [
     "BIOS/C7010",
     "ROMS",
-    "MANUALS",
-    "BOXART",
-    "CARTRIDGES",
-    "SCREENSHOTS"
+    "CARTRIDGES"
   ]
 }

@@ -2,6 +2,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -172,7 +173,8 @@ private:
 
 } // namespace
 
-bool RunSdl(const std::string& cartPath, const std::string& biosPath, bool pal) {
+bool RunSdl(const std::string& cartPath, const std::string& biosPath, bool pal,
+            bool voiceEnabled, int voiceVolume) {
     SDL_Renderer* renderer = VDCStub_GetRenderer();
     if (!renderer) {
         std::printf("O2EM-NG: NG core requires the shared renderer\n");
@@ -183,6 +185,11 @@ bool RunSdl(const std::string& cartPath, const std::string& biosPath, bool pal) 
     config.bios_path = biosPath;
     config.cartridge_path = cartPath;
     config.region = pal ? Region::Pal : Region::Ntsc;
+    config.voice_enabled = voiceEnabled;
+    config.voice_volume = (std::clamp)(voiceVolume, 0, 100);
+    if (const char* base = SDL_GetBasePath()) {
+        config.voice_path = (std::filesystem::path(base) / "Voice").string();
+    }
     // Machine family is selected from the BIOS firmware identity, never from
     // the cartridge title. G7400 / Jopac+ BIOSes enable the EF934x/VPP device
     // and the G7400 clock profile; standard G7000/Odyssey2 BIOSes do not.
@@ -231,6 +238,15 @@ bool RunSdl(const std::string& cartPath, const std::string& biosPath, bool pal) 
     }
 
     machine->PowerOn();
+
+    {
+        const MachineInfo info = machine->GetInfo();
+        const char* active = info.active_region == Region::Pal ? "PAL"
+            : (info.active_region == Region::Ntsc ? "NTSC" : "AUTO");
+        std::printf("O2EM-NG: [NG core] region requested=%s active=%s vpp=%d\n",
+                    pal ? "PAL" : "NTSC", active, config.vpp_enabled ? 1 : 0);
+        std::fflush(stdout);
+    }
 
     // The NG host may start after the frontend has already consumed SDL's
     // gamepad-added events. Open any controller that is already present before

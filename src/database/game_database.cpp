@@ -671,7 +671,13 @@ GameDatabaseResult GameDatabase::InitializeAndPopulate(GameLibrary& library) con
         "trivia TEXT NOT NULL DEFAULT '',"
         "manual_path TEXT NOT NULL DEFAULT '',"
         "user_catalog_id TEXT NOT NULL DEFAULT '',"
-        "user_rating INTEGER NOT NULL DEFAULT 0"
+        "user_rating INTEGER NOT NULL DEFAULT 0,"
+        "user_videopac_plus INTEGER NOT NULL DEFAULT -1,"
+        "user_g7000_compatible INTEGER NOT NULL DEFAULT -1,"
+        "user_g7400_compatible INTEGER NOT NULL DEFAULT -1,"
+        "user_plus_graphics INTEGER NOT NULL DEFAULT -1,"
+        "user_rom_edition INTEGER NOT NULL DEFAULT -1,"
+        "user_region_override INTEGER NOT NULL DEFAULT 0"
         ");"
         "CREATE INDEX IF NOT EXISTS idx_games_filename ON games(rom_filename);";
 
@@ -697,7 +703,13 @@ GameDatabaseResult GameDatabase::InitializeAndPopulate(GameLibrary& library) con
         "ALTER TABLE games ADD COLUMN trivia TEXT NOT NULL DEFAULT '';",
         "ALTER TABLE games ADD COLUMN manual_path TEXT NOT NULL DEFAULT '';",
         "ALTER TABLE games ADD COLUMN user_catalog_id TEXT NOT NULL DEFAULT '';",
-        "ALTER TABLE games ADD COLUMN user_rating INTEGER NOT NULL DEFAULT 0;"
+        "ALTER TABLE games ADD COLUMN user_rating INTEGER NOT NULL DEFAULT 0;",
+        "ALTER TABLE games ADD COLUMN user_videopac_plus INTEGER NOT NULL DEFAULT -1;",
+        "ALTER TABLE games ADD COLUMN user_g7000_compatible INTEGER NOT NULL DEFAULT -1;",
+        "ALTER TABLE games ADD COLUMN user_g7400_compatible INTEGER NOT NULL DEFAULT -1;",
+        "ALTER TABLE games ADD COLUMN user_plus_graphics INTEGER NOT NULL DEFAULT -1;",
+        "ALTER TABLE games ADD COLUMN user_rom_edition INTEGER NOT NULL DEFAULT -1;",
+        "ALTER TABLE games ADD COLUMN user_region_override INTEGER NOT NULL DEFAULT 0;"
     };
     for (const char* migration : migrations)
     {
@@ -868,7 +880,9 @@ GameDatabaseResult GameDatabase::InitializeAndPopulate(GameLibrary& library) con
         game.filename = record.filename;
         game.title = record.title.empty() ? record.filename : record.title;
         game.sortTitle = game.title;
-        game.genre = record.category;
+        // record.category is a catalogue classification, not a game genre.
+        // Leave genre empty; it is filled only when a verified database or
+        // metadata value exists.
         game.description = record.notes;
         game.videopacNumber = ParseVideopacNumberFromFilename(record.filename);
         game.catalogId = ParseVideopacCatalogIdFromFilename(record.filename);
@@ -877,7 +891,10 @@ GameDatabaseResult GameDatabase::InitializeAndPopulate(GameLibrary& library) con
         if (!game.catalogId.empty() &&
             libraryCatalogIds.find(game.catalogId) != libraryCatalogIds.end())
             continue;
-        game.videopacPlus = record.plusVersion ? "Yes" : "No";
+        const bool plusRecord = record.plusVersion != 0 ||
+            (!game.catalogId.empty() && game.catalogId.back() == '+');
+        game.videopacPlusState = plusRecord ? 1 : 0;
+        game.videopacPlus = plusRecord ? "Yes" : "No";
         game.rom.name = game.title;
         game.rom.info = classification;
         // romPath and rom.path deliberately stay empty until import succeeds.
@@ -915,7 +932,9 @@ GameDatabaseResult GameDatabase::InitializeAndPopulate(GameLibrary& library) con
         "alternate,hack,fixed,favorite,play_count,last_played,"
         "user_title,year,publisher,developer,genre,players,controls,"
         "voice_module,videopac_plus_text,rating,short_description,"
-        "user_description,trivia,manual_path,user_catalog_id,user_rating "
+        "user_description,trivia,manual_path,user_catalog_id,user_rating,"
+        "user_videopac_plus,user_g7000_compatible,user_g7400_compatible,"
+        "user_plus_graphics,user_rom_edition,id,user_region_override "
         "FROM games WHERE rom_filename=? COLLATE NOCASE;");
 
     if (!select)
@@ -931,15 +950,14 @@ GameDatabaseResult GameDatabase::InitializeAndPopulate(GameLibrary& library) con
         {
             const std::string title = ColumnString(api, select.Get(), 0);
             const std::string notes = ColumnString(api, select.Get(), 1);
-            const std::string category = ColumnString(api, select.Get(), 2);
 
             if (!title.empty())
             {
                 game.title = title;
                 game.sortTitle = title;
             }
-            if (game.genre.empty() && !category.empty())
-                game.genre = category;
+            // Genre is loaded below only from the games.genre column. The
+            // catalogue category must never be copied into the display genre.
             if (game.description.empty() && !notes.empty())
                 game.description = notes;
 
@@ -983,7 +1001,17 @@ GameDatabaseResult GameDatabase::InitializeAndPopulate(GameLibrary& library) con
             if (!userPlayers.empty()) game.players = userPlayers;
             if (!userControls.empty()) game.controls = userControls;
             if (!userVoiceModule.empty()) game.voiceModule = userVoiceModule;
-            if (!userVideopacPlus.empty()) game.videopacPlus = userVideopacPlus;
+            if (!userVideopacPlus.empty())
+            {
+                game.videopacPlus = userVideopacPlus;
+                std::string lower = userVideopacPlus;
+                std::transform(lower.begin(), lower.end(), lower.begin(),
+                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+                if (lower == "yes" || lower == "1" || lower == "true")
+                    game.videopacPlusState = 1;
+                else if (lower == "no" || lower == "0" || lower == "false")
+                    game.videopacPlusState = 0;
+            }
             if (!userRating.empty()) game.rating = userRating;
             if (!userShortDescription.empty()) game.shortDescription = userShortDescription;
             if (!userDescription.empty()) game.description = userDescription;
@@ -998,9 +1026,39 @@ GameDatabaseResult GameDatabase::InitializeAndPopulate(GameLibrary& library) con
             game.userRating = (storedUserRating >= 0 && storedUserRating <= 5)
                 ? storedUserRating : 0;
 
+            // New tri-state console metadata. -1 means "no manual override",
+            // so the metadata file / verified catalogue rules remain active.
+            const int storedVideopacPlus = api.columnInt(select.Get(), 28);
+            if (storedVideopacPlus >= 0)
+            {
+                game.videopacPlusState = storedVideopacPlus != 0 ? 1 : 0;
+                game.videopacPlus = game.videopacPlusState ? "Yes" : "No";
+            }
+            const int storedG7000 = api.columnInt(select.Get(), 29);
+            if (storedG7000 >= 0)
+                game.compatibleG7000 = storedG7000 != 0 ? 1 : 0;
+            const int storedG7400 = api.columnInt(select.Get(), 30);
+            if (storedG7400 >= 0)
+                game.compatibleG7400 = storedG7400 != 0 ? 1 : 0;
+            const int storedPlusGraphics = api.columnInt(select.Get(), 31);
+            if (storedPlusGraphics >= 0)
+                game.enhancedPlusGraphics = storedPlusGraphics != 0 ? 1 : 0;
+            const int storedRomEdition = api.columnInt(select.Get(), 32);
+            if (storedRomEdition >= 0 && storedRomEdition <= 3)
+                game.romEdition = storedRomEdition;
+            // Per-game launch region: tolerate any stored value outside
+            // 0..2 by treating it as Global, so a damaged column can never
+            // force an unexpected video mode.
+            const int storedRegionOverride = api.columnInt(select.Get(), 34);
+            game.regionOverride =
+                (storedRegionOverride >= 0 && storedRegionOverride <= 2)
+                    ? storedRegionOverride : 0;
+
             game.favorite = api.columnInt(select.Get(), 9) != 0;
             game.playCount = api.columnInt(select.Get(), 10);
             game.lastPlayed = static_cast<std::time_t>(api.columnInt(select.Get(), 11));
+            // Real SQLite primary key for the read-only Database ID display.
+            game.databaseId = static_cast<long long>(api.columnInt(select.Get(), 33));
             ++result.matchedGames;
         }
         else
@@ -1074,7 +1132,8 @@ bool GameDatabase::RecordLaunch(const std::string& romFilename, std::time_t when
 }
 
 
-bool GameDatabase::SaveUserMetadata(const GameInfo& game) const
+bool GameDatabase::SaveUserMetadata(const GameInfo& game,
+    const ConsoleMetadataWrite& consoleWrite) const
 {
     WinSQLite api;
     if (!api.Available()) return false;
@@ -1084,7 +1143,7 @@ bool GameDatabase::SaveUserMetadata(const GameInfo& game) const
         SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, nullptr) != SQLITE_OK) return false;
     Statement statement(api, handle.Get(),
         "UPDATE games SET user_title=?,year=?,publisher=?,developer=?,genre=?,"
-        "players=?,controls=?,voice_module=?,videopac_plus_text=?,rating=?,"
+        "players=?,controls=?,voice_module=?,rating=?,"
         "short_description=?,user_description=?,trivia=?,manual_path=?,user_catalog_id=?,"
         "user_rating=? "
         "WHERE rom_filename=? COLLATE NOCASE;");
@@ -1098,18 +1157,131 @@ bool GameDatabase::SaveUserMetadata(const GameInfo& game) const
     }
     const std::string values[] = {
         game.title, game.year, game.publisher, game.developer, game.genre,
-        game.players, game.controls, game.voiceModule, game.videopacPlus,
+        game.players, game.controls, game.voiceModule,
         game.rating, game.shortDescription, game.description, game.trivia,
         manualPath, game.catalogId
     };
-    for (int index = 0; index < 15; ++index)
+    for (int index = 0; index < 14; ++index)
         if (!BindText(api, statement.Get(), index + 1, values[index])) return false;
     // games.user_rating is an INTEGER column; clamp defensively before binding.
     const int safeUserRating = (game.userRating >= 0 && game.userRating <= 5)
         ? game.userRating : 0;
-    api.bindInt(statement.Get(), 16, safeUserRating);
-    if (!BindText(api, statement.Get(), 17, game.filename)) return false;
-    return api.step(statement.Get()) == SQLITE_DONE;
+    api.bindInt(statement.Get(), 15, safeUserRating);
+    if (!BindText(api, statement.Get(), 16, game.filename)) return false;
+    if (api.step(statement.Get()) != SQLITE_DONE) return false;
+
+    // Console metadata is written column-by-column. A field the user did not
+    // touch keeps its stored value (including -1 = no override), so simply
+    // opening and saving the editor cannot turn Unknown into Yes/No.
+    Statement consoleStatement(api, handle.Get(),
+        "UPDATE games SET "
+        "user_videopac_plus=CASE WHEN ? THEN ? ELSE user_videopac_plus END,"
+        "videopac_plus_text=CASE WHEN ? THEN ? ELSE videopac_plus_text END,"
+        "user_g7000_compatible=CASE WHEN ? THEN ? ELSE user_g7000_compatible END,"
+        "user_g7400_compatible=CASE WHEN ? THEN ? ELSE user_g7400_compatible END,"
+        "user_plus_graphics=CASE WHEN ? THEN ? ELSE user_plus_graphics END,"
+        "user_rom_edition=CASE WHEN ? THEN ? ELSE user_rom_edition END,"
+        "user_region_override=CASE WHEN ? THEN ? ELSE user_region_override END "
+        "WHERE rom_filename=? COLLATE NOCASE;");
+    if (!consoleStatement) return false;
+    api.bindInt(consoleStatement.Get(), 1, consoleWrite.writeVideopacPlus ? 1 : 0);
+    api.bindInt(consoleStatement.Get(), 2, consoleWrite.videopacPlus);
+    api.bindInt(consoleStatement.Get(), 3, consoleWrite.writeVideopacPlus ? 1 : 0);
+    const std::string videopacPlusText = consoleWrite.videopacPlus == 1 ? "Yes"
+        : (consoleWrite.videopacPlus == 0 ? "No" : "");
+    if (!BindText(api, consoleStatement.Get(), 4, videopacPlusText)) return false;
+    api.bindInt(consoleStatement.Get(), 5, consoleWrite.writeG7000 ? 1 : 0);
+    api.bindInt(consoleStatement.Get(), 6, consoleWrite.g7000);
+    api.bindInt(consoleStatement.Get(), 7, consoleWrite.writeG7400 ? 1 : 0);
+    api.bindInt(consoleStatement.Get(), 8, consoleWrite.g7400);
+    api.bindInt(consoleStatement.Get(), 9, consoleWrite.writePlusGraphics ? 1 : 0);
+    api.bindInt(consoleStatement.Get(), 10, consoleWrite.plusGraphics);
+    api.bindInt(consoleStatement.Get(), 11, consoleWrite.writeRomEdition ? 1 : 0);
+    api.bindInt(consoleStatement.Get(), 12,
+        (consoleWrite.romEdition >= 0 && consoleWrite.romEdition <= 3)
+            ? consoleWrite.romEdition : -1);
+    api.bindInt(consoleStatement.Get(), 13,
+        consoleWrite.writeRegionOverride ? 1 : 0);
+    api.bindInt(consoleStatement.Get(), 14,
+        (consoleWrite.regionOverride >= 0 && consoleWrite.regionOverride <= 2)
+            ? consoleWrite.regionOverride : 0);
+    if (!BindText(api, consoleStatement.Get(), 15, game.filename)) return false;
+    return api.step(consoleStatement.Get()) == SQLITE_DONE;
+}
+
+std::size_t GameDatabase::ExportConsoleMetadataOverrides(
+    const std::filesystem::path& outputPath) const
+{
+    WinSQLite api;
+    if (!api.Available()) return 0;
+    const std::string databasePathString = DatabasePath().string();
+    DatabaseHandle handle(api);
+    if (api.openV2(databasePathString.c_str(), handle.Address(),
+        SQLITE_OPEN_READONLY, nullptr) != SQLITE_OK) return 0;
+
+    Statement select(api, handle.Get(),
+        "SELECT rom_filename,"
+        "CASE WHEN user_title<>'' THEN user_title ELSE title END,"
+        "user_catalog_id,user_videopac_plus,"
+        "user_g7000_compatible,user_g7400_compatible,user_plus_graphics "
+        "FROM games "
+        "WHERE user_videopac_plus>=0 OR "
+        "user_g7000_compatible>=0 OR user_g7400_compatible>=0 OR "
+        "user_plus_graphics>=0 "
+        "ORDER BY rom_filename COLLATE NOCASE;");
+    if (!select) return 0;
+
+    std::error_code error;
+    if (!outputPath.parent_path().empty())
+        std::filesystem::create_directories(outputPath.parent_path(), error);
+    std::ofstream output(outputPath, std::ios::binary | std::ios::trunc);
+    if (!output) return 0;
+
+    const auto csvField = [](const std::string& value) -> std::string
+    {
+        if (value.find_first_of(",\"\r\n") == std::string::npos)
+            return value;
+        std::string escaped = "\"";
+        for (char c : value)
+        {
+            if (c == '"') escaped += '"';
+            escaped += c;
+        }
+        escaped += '"';
+        return escaped;
+    };
+    const auto triState = [](int value) -> std::string
+    {
+        if (value == 1) return "yes";
+        if (value == 0) return "no";
+        return "unknown";
+    };
+
+    output << "rom_filename,title,catalog_id,videopac_plus,"
+              "g7000_compatible,g7400_compatible,enhanced_plus_graphics\n";
+
+    std::size_t exported = 0;
+    while (api.step(select.Get()) == SQLITE_ROW)
+    {
+        const std::string filename = ColumnString(api, select.Get(), 0);
+        const std::string title = ColumnString(api, select.Get(), 1);
+        const std::string catalogId = ColumnString(api, select.Get(), 2);
+        int videopacPlus = api.columnInt(select.Get(), 3);
+        const int g7000 = api.columnInt(select.Get(), 4);
+        const int g7400 = api.columnInt(select.Get(), 5);
+        const int plusGraphics = api.columnInt(select.Get(), 6);
+
+        output << csvField(filename) << ','
+               << csvField(title) << ','
+               << csvField(catalogId) << ','
+               << triState(videopacPlus) << ','
+               << triState(g7000) << ','
+               << triState(g7400) << ','
+               << triState(plusGraphics) << '\n';
+        ++exported;
+    }
+    output.flush();
+    return output ? exported : 0;
 }
 
 
@@ -1255,7 +1427,7 @@ bool GameDatabase::ClearUserMetadata(const std::string& romFilename) const
         "UPDATE games SET user_title='',year='',publisher='',developer='',genre='',"
         "players='',controls='',voice_module='',videopac_plus_text='',rating='',"
         "short_description='',user_description='',trivia='',manual_path='',user_catalog_id='',"
-        "user_rating=0 "
+        "user_rating=0,user_rom_edition=-1,user_region_override=0 "
         "WHERE rom_filename=? COLLATE NOCASE;");
     if (!statement) return false;
     BindText(api, statement.Get(), 1, romFilename);
@@ -1288,7 +1460,7 @@ bool GameDatabase::InitializeProjectPages() const
         {"about", "About", "O2EM-NG\n\nBeta 5 \xE2\x80\x94 v5.0.2\n\nPowered by the new NG core", 0},
         {"credits", "Credits", "ORIGINAL O2EM - Free Odyssey2 / Videopac+ Emulator\n\nCreated by Daniel Boris <dboris@comcast.net> - (c) 1997, 1998\nDeveloped by Andre de la Rocha <adlroc@users.sourceforge.net>\nArlindo M. de Oliveira <dgtec@users.sourceforge.net>\n\nOriginal O2EM project website:\nhttp://o2em.sourceforge.net\n\nO2EM-NG\n\nProject direction and Windows modernization:\nBengt-Ove Peltz\n\nTHIRD-PARTY TECHNOLOGY\n\nSDL3\nSQLite\nPDFium\nMicrosoft Visual Studio and Windows SDK", 1},
         {"special_thanks", "Special Thanks", "Videopac and Odyssey2 communities\n\nCollectors and archivists\n\nMark Guttenbrunner (Manopac)\nFor his extensive work on the original O2EM emulator and his invaluable contributions to understanding and preserving the Philips Videopac/Odyssey2 hardware. His research and emulation work remains an important technical reference for O2EM-NG.\n\nBrian Dehli - Tvspil.dk\nFor his kind assistance in locating rare Videopac documentation, and for his dedication to preserving Philips Videopac hardware, games and history through his extensive private collection at Tvspil.dk. His knowledge and willingness to help are greatly appreciated by the O2EM-NG project.", 2},
-        {"roadmap", "Roadmap", "BETA 5\nNG emulation core\nG7000 / G7400 convergence\nC7010 special hardware\nCompatibility and regression testing\nDocumentation and release packaging\n\nFUTURE\nAdd planned features and priorities here.", 3},
+        {"roadmap", "Roadmap", "BETA 5 - v5.1.0\nNG emulation core\nG7000 / G7400 convergence\nThe Voice\nC7010 special hardware\nG7400 / Videopac+ improvements\nPer-game Region Override\nMetadata, ROM edition and library\nCompatibility and regression testing", 3},
         {"release_notes", "Release Notes", "5.0.2 - Beta 5 Licensing & Attribution Update\n\nLicensing, copyright, attribution and source-provenance update: restored O2EM notices and Clarified Artistic modification notices, added MAME BSD-3-Clause and third-party notices, added source provenance and canonical credits, and expanded About, Credits and Special Thanks. The NG emulation engines, C7010 support and user data are unchanged.\n\nOlder release history remains available in Docs/CHANGELOG.md.", 4}
     };
     Statement insert(api, handle.Get(),
@@ -1313,7 +1485,7 @@ bool GameDatabase::InitializeProjectPages() const
          "O2EM-NG\n\nBeta 5 \xE2\x80\x94 v5.0.2\n\nPowered by the new NG core"},
         {"roadmap",
          "BETA 3\nAbout and project information system\nCredits and Special Thanks\nShelf View status review\nFrontend polish\nRegression testing\nDocumentation and release package\n\nFUTURE\nAdd planned features and priorities here.",
-         "BETA 5\nNG emulation core\nG7000 / G7400 convergence\nC7010 special hardware\nCompatibility and regression testing\nDocumentation and release packaging\n\nFUTURE\nAdd planned features and priorities here."},
+         "BETA 5 - v5.1.0\nNG emulation core\nG7000 / G7400 convergence\nThe Voice\nC7010 special hardware\nG7400 / Videopac+ improvements\nPer-game Region Override\nMetadata, ROM edition and library\nCompatibility and regression testing"},
         {"release_notes",
          "0.24.0-beta - Beta 3\n\nAdd the final Beta 3 release notes here before packaging.\n\nOlder release history remains available in Docs/CHANGELOG.md.",
          "5.0.2 - Beta 5 Licensing & Attribution Update\n\nLicensing, copyright, attribution and source-provenance update: restored O2EM notices and Clarified Artistic modification notices, added MAME BSD-3-Clause and third-party notices, added source provenance and canonical credits, and expanded About, Credits and Special Thanks. The NG emulation engines, C7010 support and user data are unchanged.\n\nOlder release history remains available in Docs/CHANGELOG.md."}

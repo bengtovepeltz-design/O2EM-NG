@@ -2,6 +2,7 @@
 #include "vdc_stub.h"
 #include "src/ng_host/sdl_ng_host.h"
 #include <SDL3/SDL.h>
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -241,13 +242,14 @@ static bool LoadCart(const std::string& file)
     return true;
 }
 
-bool EmulatorCore_StartRom(const std::string& romPath, RegionMode regionMode, const std::string& biosFile, bool scanlines)
+bool EmulatorCore_StartRom(const std::string& romPath, RegionMode regionMode, const std::string& biosFile, bool scanlines, bool voiceEnabled, int voiceVolume)
 {
     app_data.bank = 0;
     app_data.limit = 0;
     app_data.sound_en = 1;
     app_data.speed = 100;
-    app_data.voice = 0;
+    app_data.voice = voiceEnabled ? 1 : 0;
+    app_data.vvolume = (std::clamp)(voiceVolume, 0, 100);
     app_data.exrom = 0;
     app_data.three_k = 0;
     app_data.crc = 0;
@@ -300,7 +302,8 @@ bool EmulatorCore_StartRom(const std::string& romPath, RegionMode regionMode, co
 
     if (use_ng) {
         const bool pal = regionMode != RegionMode::NTSC;
-        return o2em::ng::host::RunSdl(romPath, biosPath, pal);
+        return o2em::ng::host::RunSdl(romPath, biosPath, pal,
+                                      voiceEnabled, voiceVolume);
     }
 
     std::printf("O2EM-NG: BIOS requested: %s\n", biosFile.c_str());
